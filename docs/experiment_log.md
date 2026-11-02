@@ -333,3 +333,20 @@ results/locked_4_rl_screens.{json,md}.
 - Caveats: these are our own simplified adaptations, not the authors' code or data, so the
   numbers say how the ideas behave on this benchmark, not how the papers' systems perform.
   Validation split only; no locked run of the `pub:*` detectors has been made.
+
+## LIT-2: literature detectors on the real Japan / Italy / Brazil tenders (2026-11-02)
+
+- Design: the frozen tender-level leave-one-dataset-out protocol of real run 1 (same features,
+  labels, 5 % false-alarm threshold, block bootstrap), via `scripts/run_real_literature.py`.
+  The simulator's market-level detectors cannot be applied (no collusive window in Japan, D2), so
+  the published ideas are scored at tender level: variance screen = `single:scr_cv`, relative
+  distance = `single:scr_rd`, ML on screens = `real_lit_gbm` (these three reproduce run 1 exactly),
+  plus two new unsupervised detectors on the tender screens (mixture cluster, isolation forest).
+  Benford, randomisation groups, co-bidding network and the sequential statistic are not defined
+  for one tender's few bids and were not run.
+- Result (`results/real_literature_1.md`): no published-method detector is clearly good. AUC
+  Brazil / Italy / Japan: CV screen 0.873 / 0.630 / 0.739; mixture cluster 0.652 / 0.570 / 0.720;
+  GBM on screens 0.755 / 0.635 / 0.674; isolation forest 0.483 / 0.430 / 0.505 (at or below
+  chance). The mixture cluster flags almost nothing at the 5 % threshold (TPR 0-2 %).
+- Caveats: one case study per country; Italy is an average-bid auction; the three-fold design has
+  no locked test split. Our own simulator detectors were not run on the real data.
