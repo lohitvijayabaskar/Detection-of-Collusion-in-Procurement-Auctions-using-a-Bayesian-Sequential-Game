@@ -567,3 +567,45 @@ results/locked_4_rl_screens.{json,md}.
   0.739 and beats every simulator-trained detector; adding `stat_auc` to it makes real accuracy
   worse in Brazil and Japan. The screen is a known literature method, so its scores are not
   evidence for our detectors.
+- IMP-5 dropped at the user's request (2026-11-03): `cv_hybrid` is removed from the code
+  (registration, test and `scripts/run_cv_hybrid.py`; all remain in commit 897cff0). The results
+  and the entry above stay as the record of what was tried. The hybrid is not offered as a
+  variant. The spread screen is kept in the tables as a credited literature baseline, not as one
+  of our detectors.
+
+## IMP-6: a per-tender detector trained on simulated per-tender labels (pre-registered 2026-11-03)
+
+- Request: the user asked to (1) drop `cv_hybrid`, (2) keep the spread screen as a credited
+  baseline, (3) write the honest result, (4) try a real improvement. The user's request to claim
+  the screen as ours and to build a detector to match its real-data numbers was declined: the
+  screen is a published method, and fitting a detector to reproduce real scores is tuning on the
+  test labels.
+- Why: the real labels are per tender, but our detectors score windows (IMP-3 only shortened
+  them). The simulator records which tenders a cartel acted in (`Market.active`), so a per-tender
+  detector can be trained without any real label.
+- Design (fixed before any run): rows are tenders of simulated markets from `tuning`,
+  `tuning_sparse`, `tuning_italy` and `tuning_japan` (rules splits at scale 0.5), seeds 0-1.
+  Features: the seven literature screens of the tender's own bids (`tender_screens`: cv, skew,
+  kurt, rd, rdalt, gap, spread), each replaced by its percentile within its market (real: within
+  its dataset), the scaling used in run 1. Label: the cartel acted in this tender. Two models,
+  logistic regression and the repository GBM; the one with the higher simulated validation macro
+  leave-one-mechanism-out tender-level AUC (dense, sparse, Italy-style, Japan-style validation,
+  mean) is the only one scored on the real tenders. No real label is used for fitting, scaling or
+  choosing.
+- Hypotheses: (H1, report) simulated validation tender-level macro AUC by set. (H2) real tender
+  AUC above `full_gbm`'s IMP-2 pooled mean (Brazil 0.802, Italy 0.473, Japan 0.539) in all three
+  countries. (H3, not expected) within 0.02 of or above the spread screen alone (0.894 / 0.630 /
+  0.739) in at least two countries. Run once; all outcomes reported. Test split untouched.
+- IMP-6 results. Simulated (`results/tender_detector_sim.json`, tender-level macro LOMO AUC,
+  validation, seed 0): logistic 0.507 (dense 0.507, sparse 0.506, Italy-style 0.520, Japan-style
+  0.498), GBM 0.622 (0.607, 0.649, 0.668, 0.565); GBM chosen. A tender's own screens carry little
+  cartel signal in the simulator. Real tenders (`results/tender_detector_real.json`, AUC with
+  block-bootstrap CI): Brazil detector 0.639 [0.541, 0.734] vs screen alone 0.894 [0.830, 0.965],
+  difference -0.255 [-0.397, -0.131]; Italy 0.453 [0.269, 0.581] vs 0.630 [0.464, 0.792], -0.177
+  [-0.360, -0.047]; Japan 0.578 [0.515, 0.630] vs 0.739 [0.673, 0.794], -0.161 [-0.244, -0.080].
+  H2 fails (above IMP-2 full_gbm only in Japan: 0.578 vs 0.539; below in Brazil 0.802 and Italy
+  0.473). H3 fails: significantly below the screen alone in all three countries.
+  Conclusion: scoring each tender on its own, with a model trained on simulated per-tender
+  labels, does not help. Combining the screens with a learned model is worse than the single
+  spread screen with a fixed direction. Window-level scoring was therefore not the main cause.
+  The pre-registered design is kept; no variant was tried after seeing the real scores.

@@ -31,8 +31,6 @@ class ZEnsemble:
         return np.sum(parts, axis=0)
 
 
-HYBRID_BASE = "stat_auc"  # chosen on simulated validation only (IMP-1, IMP-5)
-register("cv_hybrid")(lambda: ZEnsemble((HYBRID_BASE, SCREEN)))
 ENSEMBLES = tuple(f"ens:{b}+cv" for b in BASES)
 for _base in BASES:
     register(f"ens:{_base}+cv")(lambda b=_base: ZEnsemble((b, SCREEN)))

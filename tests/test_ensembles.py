@@ -23,10 +23,3 @@ def test_ensemble_fits_scores_and_is_deterministic(name):
     assert a.shape == (len(y),) and np.all(np.isfinite(a))
     assert np.array_equal(a, b)
     assert a[y == 1].mean() > a[y == 0].mean()
-
-
-def test_cv_hybrid_equals_stat_auc_plus_screen():
-    X, y = table()
-    a = make("cv_hybrid").fit(X, y).score(X)
-    b = make("ens:stat_auc+cv").fit(X, y).score(X)
-    assert np.array_equal(a, b)
