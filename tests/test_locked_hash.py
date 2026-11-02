@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
+SCRIPTS = Path(__file__).resolve().parent.parent / "scripts" / "benchmark"
 sys.path.insert(0, str(SCRIPTS))
 
 import run_locked_test  # noqa: E402

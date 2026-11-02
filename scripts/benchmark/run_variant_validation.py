@@ -1,21 +1,27 @@
 """Score one detector variant against the reference on the VALIDATION split (never test).
 
-python scripts/run_variant_validation.py --variant previous --seeds 0-9 --tag previous_v1
+python scripts/benchmark/run_variant_validation.py --variant previous --seeds 0-9 --tag previous_v1
 
-Writes results/variant_<tag>.json and .md: macro AUC with CIs, per-scheme AUC, false alarms on
+Writes results/benchmark/variant_<tag>.json and .md: macro AUC with CIs, per-scheme AUC, false alarms on
 each honest validation set, and the paired difference variant - reference.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import json
 import time
 
-from _common import RESULTS, parse_seeds
-
+from bidrig.cli import parse_seeds, results_dir
 from bidrig.collusion import IN_SCOPE
 from bidrig.datasets import FEATURE_VERSION
 from bidrig.protocol import evaluate, score_split
 from bidrig.report import fmt
+
+RESULTS = results_dir("benchmark")
 
 
 def main():

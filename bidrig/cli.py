@@ -1,12 +1,16 @@
-"""Shared helpers for scripts: repo-root import path and seed parsing."""
+"""Helpers shared by the command-line scripts: repo paths, result folders and seed parsing."""
 
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 RESULTS = ROOT / "results"
+
+
+def results_dir(group: str) -> Path:
+    """Folder ``results/<group>`` (benchmark, locked, literature, real, retraining), created if needed."""
+    path = RESULTS / group
+    path.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 def parse_seeds(text: str) -> list[int]:

@@ -1,23 +1,28 @@
 """Literature detectors on the real Japan / Italy / Brazil tenders (leave-one-dataset-out).
 
-python scripts/run_real_literature.py --note "approved by user <date>"
+python scripts/real_data/run_real_literature.py --note "approved by user <date>"
 
 Same protocol, features, labels and metrics as scripts/run_real_lodo.py (run 1); the table adds
 two unsupervised detectors on the tender screens (mixture cluster and isolation forest, ideas of
 Silveira et al. 2022 and of generic anomaly detection). Benford, the randomisation group test,
 the co-bidding network and the sequential statistic are not defined for one tender's few bids
-and are not run. Fitting uses no labels. Writes results/real_literature_<n>.{json,md}.
+and are not run. Fitting uses no labels. Writes results/real/real_literature_<n>.{json,md}.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import json
 import time
 
 import numpy as np
-from _common import RESULTS
 from sklearn.ensemble import IsolationForest
 from sklearn.mixture import GaussianMixture
 
+from bidrig.cli import results_dir
 from bidrig.metrics import threshold_at_far
 from bidrig.realdata import load
 from bidrig.realeval import (
@@ -28,6 +33,8 @@ from bidrig.realeval import (
     dataset_table,
     fit_score,
 )
+
+RESULTS = results_dir("real")
 
 DATASETS_USED = ("brazil", "italy", "japan")
 SUPERVISED = ("real_lit_gbm", "single:scr_cv", "single:scr_rd")

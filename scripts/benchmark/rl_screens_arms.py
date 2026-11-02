@@ -1,20 +1,27 @@
 """Diagnostic: which arm does the bandit pick on the full TUNING split, per seed?
 
-python scripts/rl_screens_arms.py --seeds 0-9 --tag rl_screens_arms_v1
+python scripts/benchmark/rl_screens_arms.py --seeds 0-9 --tag rl_screens_arms_v1
 
 Reads the tuning split only (never validation or test) and writes
-results/rl_screens_arms_<tag>.{json,md}: the chosen arm and the mean out-of-fold reward of every
+results/benchmark/rl_screens_arms_<tag>.{json,md}: the chosen arm and the mean out-of-fold reward of every
 arm, per seed.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import json
 
 import numpy as np
-from _common import RESULTS, parse_seeds
 
+from bidrig.cli import parse_seeds, results_dir
 from bidrig.datasets import FEATURE_VERSION, load_table
 from bidrig.detectors.rl_screens import ARMS, RLScreens
+
+RESULTS = results_dir("benchmark")
 
 
 def main():

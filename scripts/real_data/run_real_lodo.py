@@ -1,11 +1,16 @@
 """Run the frozen tender-level leave-one-dataset-out evaluation on the real data, ONCE.
 
-python scripts/run_real_lodo.py --note "approved by user on <date>"
+python scripts/real_data/run_real_lodo.py --note "approved by user on <date>"
 
 The design hash covers bidrig/realeval.py, bidrig/realdata.py, bidrig/metrics.py, every file
 under bidrig/features/ and the GBM parameters. A second run with the same hash is refused.
-Every run is appended to results/real_runs.jsonl; tables go to results/real_lodo_<n>.md.
+Every run is appended to results/real/real_runs.jsonl; tables go to results/real/real_lodo_<n>.md.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import datetime
@@ -13,11 +18,12 @@ import hashlib
 import json
 import time
 
-from _common import RESULTS, ROOT
-
+from bidrig.cli import ROOT, results_dir
 from bidrig.detectors.config import GBM_PARAMS
 from bidrig.realdata import load
 from bidrig.realeval import DESIGNS, SINGLE, dataset_table, lodo
+
+RESULTS = results_dir("real")
 
 LOG = RESULTS / "real_runs.jsonl"
 DATASETS_USED = ("brazil", "italy", "japan")

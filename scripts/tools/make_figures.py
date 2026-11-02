@@ -1,16 +1,21 @@
 """Regenerate all paper figures from logged results (no experiment is re-run).
 
-python scripts/make_figures.py
+python scripts/tools/make_figures.py
 
-Inputs: results/locked_1_full_gbm.json, results/validation_v{1,2,3,3mono,4}.json,
-results/real_lodo_1.json, and (read-only) the old repo's results/new_detector_on_old_env and
-results/new_detector_recalibrated. Outputs: docs/figures/*.png, plus one CSV per figure in
+Inputs: results/locked/locked_1_full_gbm.json, results/benchmark/validation_v{1,2,3,3mono,4}.json,
+results/real/real_lodo_1.json, and results/old_env (copies of the old repo's
+new_detector_on_old_env and new_detector_recalibrated). Outputs: docs/figures/*.png, plus one CSV per figure in
 docs/figures/data/ (the table view of each chart).
 
 Palette: the dataviz reference categorical slots 1-3 (validated all-pairs, light mode) plus a
 neutral gray for de-emphasised marks. Slot 3 (aqua) is below 3:1 contrast on white, so every
 series is also told apart by marker shape and a legend or direct label.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import csv
 import json
@@ -19,8 +24,8 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
-from _common import RESULTS, ROOT  # noqa: E402
 
+from bidrig.cli import RESULTS, ROOT
 from bidrig.collusion import IN_SCOPE  # noqa: E402
 
 FIG = ROOT / "docs" / "figures"
@@ -252,7 +257,7 @@ def fig_validation_trace():
     fig, ax = plt.subplots(figsize=(7.2, 3.6))
     rows, xs, macro, mins = [], [], [], []
     for i, (lab, f, d, status) in enumerate(steps):
-        r = load(RESULTS / f"{f}.json")["results"]
+        r = load(RESULTS / "benchmark" / f"{f}.json")["results"]
         p = r[f"{d}::macro_auc"]
         mn = min(r[f"{d}::auc[{m}]"]["point"] for m in IN_SCOPE)
         ax.errorbar(
@@ -288,7 +293,7 @@ def fig_validation_trace():
 
 
 def fig_ablation():
-    r = load(RESULTS / "validation_v2.json")["results"]
+    r = load(RESULTS / "benchmark" / "validation_v2.json")["results"]
     designs = [
         ("full_gbm", "all groups"),
         ("full_minus_change", "minus change scans"),
@@ -323,7 +328,7 @@ def fig_ablation():
 
 # ------------------------------------------------------------------ real data
 def fig_real():
-    r = load(RESULTS / "real_lodo_1.json")
+    r = load(RESULTS / "real" / "real_lodo_1.json")
     res = r["results"]
     countries = ["italy", "japan", "brazil"]
     series = [
@@ -467,7 +472,7 @@ def fig_old_env():
 
 def main():
     FIG.mkdir(parents=True, exist_ok=True)
-    res = load(RESULTS / "locked_1_full_gbm.json")["results"]
+    res = load(RESULTS / "locked" / "locked_1_full_gbm.json")["results"]
     fig_locked_mechanisms(res)
     fig_locked_baselines(res)
     fig_locked_false_alarms(res)

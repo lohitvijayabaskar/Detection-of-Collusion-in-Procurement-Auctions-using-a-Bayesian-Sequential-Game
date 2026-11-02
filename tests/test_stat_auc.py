@@ -90,6 +90,7 @@ def test_frozen_choice_matches_the_logged_selection():
     path = (
         Path(__file__).resolve().parent.parent
         / "results"
+        / "benchmark"
         / "stat_auc_selection_stat_auc_select_v1.json"
     )
     if not path.exists():

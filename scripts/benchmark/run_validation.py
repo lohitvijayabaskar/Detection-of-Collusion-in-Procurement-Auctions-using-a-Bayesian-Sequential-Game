@@ -1,20 +1,26 @@
 """Score designs on the validation split (never the test split).
 
-python scripts/run_validation.py --tag v1 --designs full_gbm,dep_gbm --seeds 0-9
-Writes results/validation_<tag>.json and .md.
+python scripts/benchmark/run_validation.py --tag v1 --designs full_gbm,dep_gbm --seeds 0-9
+Writes results/benchmark/validation_<tag>.json and .md.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import json
 import time
 
-from _common import RESULTS, parse_seeds
-
+from bidrig.cli import parse_seeds, results_dir
 from bidrig.datasets import FEATURE_VERSION
 from bidrig.detectors import BASELINES
 from bidrig.detectors.gbm_groups import DESIGNS
 from bidrig.protocol import criteria, evaluate, score_split
 from bidrig.report import comparison_table, design_table
+
+RESULTS = results_dir("benchmark")
 
 
 def main():

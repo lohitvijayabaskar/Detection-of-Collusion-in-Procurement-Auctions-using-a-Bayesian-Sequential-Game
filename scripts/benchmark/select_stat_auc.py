@@ -1,22 +1,28 @@
 """Choose the stat_auc configuration on the VALIDATION split (never the test split).
 
-python scripts/select_stat_auc.py --tag stat_auc_select_v1 --seeds 0-9
+python scripts/benchmark/select_stat_auc.py --tag stat_auc_select_v1 --seeds 0-9
 
 Scores all 16 grid configurations with the existing protocol (leave-one-scheme-out, validation
 split) and picks the one with the highest macro AUC; ties go to the first configuration in grid
-order. Writes results/stat_auc_selection_<tag>.{json,md}. The choice is then frozen by hand in
+order. Writes results/benchmark/stat_auc_selection_<tag>.{json,md}. The choice is then frozen by hand in
 bidrig/detectors/stat_auc.py (CHOSEN), so it enters the design hash.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import json
 import time
 
-from _common import RESULTS, parse_seeds
-
+from bidrig.cli import parse_seeds, results_dir
 from bidrig.datasets import FEATURE_VERSION
 from bidrig.detectors.stat_auc import GRID, grid_name
 from bidrig.protocol import evaluate, score_split
+
+RESULTS = results_dir("benchmark")
 
 
 def main():

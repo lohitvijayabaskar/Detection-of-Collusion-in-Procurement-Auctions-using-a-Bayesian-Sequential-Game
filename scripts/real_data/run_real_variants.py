@@ -1,32 +1,33 @@
 """IMP-1: variants of our detectors on the real windows (docs/experiment_log.md, IMP-1).
 
-python scripts/run_real_variants.py --note "approved by user <date>"
+python scripts/real_data/run_real_variants.py --note "approved by user <date>"
 
-Reuses the cached window features of run_real_market_scoring.py. VA maps every real feature,
+Reuses the cached window features of scripts/real_data/run_real_market_scoring.py. VA maps every real feature,
 within its dataset, onto the simulated tuning distribution by rank (label-free); VB fuses the
 detector with the variance screen (``ens:*``). All variants are reported; paired AUC differences
 are to the same detector without the change and to ``pub:variance_screen``.
 """
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import json
 
 import numpy as np
-from _common import RESULTS
-from run_real_market_scoring import (
-    DATASETS_USED,
-    FAR,
-    OURS,
-    SIM_SEED,
-    tender_window_index,
-    window_features,
-)
 from scipy.stats import rankdata
 
+from bidrig.cli import results_dir
 from bidrig.datasets import load_table
 from bidrig.metrics import threshold_at_far
 from bidrig.models import make_design
 from bidrig.realeval import bootstrap_fold
+from bidrig.realwin import DATASETS_USED, FAR, SIM_SEED, tender_window_index, window_features
+from bidrig.retrain import OURS
+
+RESULTS = results_dir("real")
 
 SCREEN = "pub:variance_screen"
 

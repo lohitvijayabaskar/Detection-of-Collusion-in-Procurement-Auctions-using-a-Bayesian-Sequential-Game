@@ -30,7 +30,10 @@ PENALTIES = (0.01, 0.1, 1.0, 10.0)
 GRID = tuple((s, c) for s in SUBSETS for c in PENALTIES)  # grid order breaks ties
 
 # Frozen choice, set after the validation selection (see docs/experiment_log.md).
-CHOSEN: tuple[str, float] | None = ("lit_dep", 0.1)  # results/stat_auc_selection_stat_auc_select_v1
+CHOSEN: tuple[str, float] | None = (
+    "lit_dep",
+    0.1,
+)  # results/benchmark/stat_auc_selection_stat_auc_select_v1
 
 
 def subset_features(subset: str) -> tuple[str, ...]:

@@ -1,13 +1,13 @@
 # Claims table
 
-All numbers are from LOCKED run 1 (`results/locked_1_full_gbm.json`, design full_gbm, hash
+All numbers are from LOCKED run 1 (`results/locked/locked_1_full_gbm.json`, design full_gbm, hash
 6cc622540eac3929, seeds 0-9, two-level bootstrap 95 % CI, 1000 resamples) unless marked
 "validation". Synthetic data only. Which of these become paper claims is the user's decision
 (none chosen yet).
 
 | # | Candidate claim | Status | Evidence |
 |---|---|---|---|
-| 1 | Same seed gives identical features across processes and worker counts | supported | `scripts/check_determinism.py` (E0) |
+| 1 | Same seed gives identical features across processes and worker counts | supported | `scripts/benchmark/check_determinism.py` (E0) |
 | 2 | The identity-dependence detector beats the literature-screen GBM on held-out mechanisms | supported | macro LOMO AUC 0.870 [0.862, 0.878] vs 0.803 [0.792, 0.812]; paired difference +0.067 [0.060, 0.074] |
 | 3 | It beats every single literature screen (CV, skewness, kurtosis, RD, RD-alt, gap, spread) | supported | paired differences +0.196 to +0.382, all CIs above 0 |
 | 4 | Held-out rotation, price fixing, complementary bidding and cover bidding are detected with AUC ≥ 0.85, including unseen sizes and spreads | supported | worst condition: 0.939 / 0.963 / 0.947 / 0.921 |

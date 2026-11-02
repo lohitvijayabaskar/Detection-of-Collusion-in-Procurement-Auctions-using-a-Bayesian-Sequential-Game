@@ -1,7 +1,7 @@
 """IMP-6: per-tender detector trained on simulated per-tender labels (docs/experiment_log.md).
 
-python scripts/run_tender_detector.py --stage sim  --seeds 0-1
-python scripts/run_tender_detector.py --stage real --seeds 0-1
+python scripts/retraining/run_tender_detector.py --stage sim  --seeds 0-1
+python scripts/retraining/run_tender_detector.py --stage real --seeds 0-1
 
 Rows are tenders of simulated markets; the label is ``Market.active`` (the cartel acted in this
 tender). Features are the seven literature screens of the tender's own bids, percentile-scaled
@@ -11,16 +11,21 @@ stores the winner; stage ``real`` scores the real tenders once with the winner. 
 screen alone is reported for reference. Never touches the test split.
 """
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import json
 import warnings
 from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
-from _common import RESULTS, parse_seeds
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.linear_model import LogisticRegression
 
+from bidrig.cli import parse_seeds, results_dir
 from bidrig.collusion import IN_SCOPE
 from bidrig.datasets import CACHE_DIR, SetSpec, generate_market, split_sets
 from bidrig.detectors.config import GBM_PARAMS
@@ -28,6 +33,8 @@ from bidrig.features import tender_screens
 from bidrig.metrics import auc
 from bidrig.realdata import load
 from bidrig.realeval import SCREEN_NAMES, bootstrap_fold, percentile, tender_matrix
+
+RESULTS = results_dir("retraining")
 
 TRAIN = (("tuning", 1.0), ("tuning_sparse", 1.0), ("tuning_italy", 0.5), ("tuning_japan", 0.5))
 VALID = (

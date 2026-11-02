@@ -11,24 +11,26 @@ data: bids, bidder identities, per-tender public estimates. Results, failures in
 `docs/experiment_log.md`. Claims go in `docs/claims_table.md` only with the numbers that
 support them.
 
-## Commands (run from repo root unless noted; scripts are run from `scripts/`)
+## Commands (run everything from the repo root)
 
 ```bash
 pip install -r requirements.txt
 python -m pytest -q                                   # all tests (~2.5 min, includes the golden test)
 black . && isort .                                    # formatting (black target py310)
-cd scripts && python check_determinism.py             # same seed -> identical features across processes
-cd scripts && python build_features.py --seeds 0-9    # cache tuning/calib/validation features (~7 min)
-cd scripts && python run_validation.py --tag <tag> --designs full_gbm,dep_gbm --seeds 0-9
-cd scripts && python run_variant_validation.py --variant <name> --tag <tag> --seeds 0-9   # variant vs full_gbm
-cd scripts && python run_locked_test.py --design <name> --note "<why frozen>"   # LOCKED, once per design
-cd scripts && python make_figures.py                  # regenerate docs/figures from logged results
+python scripts/benchmark/check_determinism.py         # same seed -> identical features across processes
+python scripts/benchmark/build_features.py --seeds 0-9    # cache tuning/calib/validation features (~7 min)
+python scripts/benchmark/run_validation.py --tag <tag> --designs full_gbm,dep_gbm --seeds 0-9
+python scripts/benchmark/run_variant_validation.py --variant <name> --tag <tag> --seeds 0-9   # variant vs full_gbm
+python scripts/benchmark/run_locked_test.py --design <name> --note "<why frozen>"   # LOCKED, once per design
+python scripts/tools/make_figures.py                   # regenerate docs/figures from logged results
 ```
 
 Real data (Japan, Italy, Brazil) lives outside the repo: set `BIDRIG_REAL_DATA` to the folder
 with the extracted CSV files (default `data/real`). Long jobs: start in the background, write the
-log to `results/logs/`, and check the log is non-empty before relying on it. `scripts/README.md`
-lists every script.
+log to `results/logs/`, and check the log is non-empty before relying on it. Scripts are grouped
+in `scripts/benchmark|literature|real_data|retraining|tools/`; `scripts/README.md` lists every
+one. Results go to `results/<group>/`. No script imports another script: shared logic lives in
+the package.
 
 ## Architecture
 
@@ -45,6 +47,9 @@ bidrig/
   report.py         plain-text tables
   realdata.py       loader for the real bid data (windowing helpers)
   realeval.py       tender-level leave-one-dataset-out evaluation on the real data
+  realwin.py        sliding-window markets on the real tenders (cached window features)
+  retrain.py        pooled retraining helpers: OURS, pool, macro LOMO and false-alarm guard checks
+  cli.py            repo paths, results/<group> folders and seed parsing for scripts
   models.py         compatibility layer only (re-exports from detectors; no logic)
 ```
 
@@ -72,7 +77,7 @@ bidrig/
 - Never touch the test split while choosing designs; validation only.
 - No global `random`; pass an `rng`. Sort sets before iterating.
 - A locked run is made once per frozen design, only after the user approves it.
-  `scripts/run_locked_test.py` hashes every file under `bidrig/`; code moves change every hash.
+  `scripts/benchmark/run_locked_test.py` hashes every file under `bidrig/`; code moves change every hash.
   Known gap: a design name that already has a locked run is not refused by name.
 - `tests/test_golden.py` guards behaviour: a refactor must not change feature values or
   detector scores. `tests/test_no_identifying_paths.py` keeps user-specific paths out of code.

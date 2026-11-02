@@ -1,26 +1,33 @@
 """IMP-4: detectors trained with Italy-style and Japan-style simulated markets.
 
-python scripts/run_rule_training.py --stage build  --seeds 0-1
-python scripts/run_rule_training.py --stage guard  --seeds 0-1
-python scripts/run_rule_training.py --stage real   --seeds 0-1     (only if the guard holds)
+python scripts/retraining/run_rule_training.py --stage build  --seeds 0-1
+python scripts/retraining/run_rule_training.py --stage guard  --seeds 0-1
+python scripts/retraining/run_rule_training.py --stage real   --seeds 0-1     (only if the guard holds)
 
 ``pooled`` fits on ``tuning`` + ``tuning_sparse`` (IMP-2); ``rules`` adds ``tuning_italy`` and
 ``tuning_japan`` (half-size splits). Never touches the test split. See docs/experiment_log.md.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import json
 from functools import reduce
 
 import numpy as np
-from _common import RESULTS, parse_seeds
-from run_real_market_scoring import DATASETS_USED, tender_window_index, window_features
-from run_sparse_training import OURS, fa_all, macro_lomo, pool
 
+from bidrig.cli import parse_seeds, results_dir
 from bidrig.datasets import load_table
 from bidrig.metrics import auc, threshold_at_far
 from bidrig.models import make_design
 from bidrig.realeval import bootstrap_fold
+from bidrig.realwin import DATASETS_USED, tender_window_index, window_features
+from bidrig.retrain import OURS, fa_all, macro_lomo, pool
+
+RESULTS = results_dir("retraining")
 
 SCALE = 0.5
 FAR = 0.05

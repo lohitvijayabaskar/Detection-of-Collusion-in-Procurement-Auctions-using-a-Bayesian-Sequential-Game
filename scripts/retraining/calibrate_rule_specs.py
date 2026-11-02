@@ -1,6 +1,6 @@
 """IMP-4: compare label-free statistics of simulated honest markets with the real tenders.
 
-python scripts/calibrate_rule_specs.py
+python scripts/retraining/calibrate_rule_specs.py
 
 No collusion label is read. The statistics per tender are: bidders, median bid / estimate, the
 coefficient of variation of bids, the share of bids within 0.5 % of the lowest, and (Italy) the
@@ -11,9 +11,12 @@ any detector is trained.
 import sys
 from pathlib import Path
 
-import numpy as np
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import sys
+from pathlib import Path
+
+import numpy as np
 
 from bidrig.collusion import HONEST  # noqa: E402
 from bidrig.datasets import ITALY, JAPAN  # noqa: E402

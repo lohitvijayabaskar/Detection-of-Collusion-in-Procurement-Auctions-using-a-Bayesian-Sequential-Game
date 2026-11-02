@@ -1,10 +1,14 @@
-"""Generate markets and cache their features: python scripts/build_features.py --seeds 0-9"""
+"""Generate markets and cache their features: python scripts/benchmark/build_features.py --seeds 0-9"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import time
 
-from _common import parse_seeds
-
+from bidrig.cli import parse_seeds
 from bidrig.datasets import cache_path, load_table
 
 

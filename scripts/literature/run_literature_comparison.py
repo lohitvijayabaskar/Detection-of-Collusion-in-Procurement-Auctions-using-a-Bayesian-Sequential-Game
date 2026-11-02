@@ -1,26 +1,33 @@
 """Compare our detectors with re-implemented published methods on the VALIDATION split.
 
-python scripts/run_literature_comparison.py --tag lit_cmp_v1 --seeds 0-9
+python scripts/literature/run_literature_comparison.py --tag lit_cmp_v1 --seeds 0-9
 
 Metrics (LIT-1 in docs/experiment_log.md): macro leave-one-mechanism-out AUC with CIs,
 worst-mechanism AUC, macro precision@10 %, macro true-positive rate and balanced accuracy at
 the 5 % false-alarm threshold, highest false-alarm rate on any honest set, and the paired
-macro-AUC difference to the reference. Writes results/literature_comparison_<tag>.{json,md}.
+macro-AUC difference to the reference. Writes results/literature/literature_comparison_<tag>.{json,md}.
 Never touches the test split.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import json
 import time
 
 import numpy as np
-from _common import RESULTS, parse_seeds
 
+from bidrig.cli import parse_seeds, results_dir
 from bidrig.collusion import IN_SCOPE
 from bidrig.datasets import FEATURE_VERSION
 from bidrig.detectors.published_methods import PUBLISHED_DETECTORS
 from bidrig.protocol import evaluate, score_split
 from bidrig.report import fmt
+
+RESULTS = results_dir("literature")
 
 OURS = ("full_gbm", "previous", "stat_auc", "rl_screens")
 

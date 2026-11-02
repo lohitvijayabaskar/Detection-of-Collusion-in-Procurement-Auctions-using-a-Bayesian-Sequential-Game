@@ -1,13 +1,18 @@
 """Run the LOCKED test split once for a frozen design.
 
-python scripts/run_locked_test.py --design full_gbm --note "frozen after validation v3"
+python scripts/benchmark/run_locked_test.py --design full_gbm --note "frozen after validation v3"
 
 The frozen design is identified by a hash of its name, feature groups, GBM parameters,
 feature version and every source file under bidrig/ (subpackages included). A second run with
 the same hash is refused,
 so the test split cannot be used for tuning. Every run is appended to
-results/locked_runs.jsonl and its tables are written to results/locked_<n>_<design>.md.
+results/locked/locked_runs.jsonl and its tables are written to results/locked/locked_<n>_<design>.md.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import datetime
@@ -15,8 +20,7 @@ import hashlib
 import json
 import time
 
-from _common import RESULTS, ROOT, parse_seeds
-
+from bidrig.cli import ROOT, parse_seeds, results_dir
 from bidrig.datasets import FEATURE_VERSION
 from bidrig.detectors import BASELINES
 from bidrig.detectors.config import GBM_PARAMS
@@ -25,6 +29,8 @@ from bidrig.detectors.priors import TAIL_DIRECTIONS, TAIL_MARGIN
 from bidrig.detectors.tail_fused import FUSED
 from bidrig.protocol import criteria, evaluate, score_split
 from bidrig.report import comparison_table, design_table
+
+RESULTS = results_dir("locked")
 
 LOG = RESULTS / "locked_runs.jsonl"
 

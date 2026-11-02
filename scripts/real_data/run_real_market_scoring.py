@@ -1,6 +1,6 @@
 """Score the simulator-trained detectors on the real Japan / Italy / Brazil tenders.
 
-python scripts/run_real_market_scoring.py --note "approved by user <date>"
+python scripts/real_data/run_real_market_scoring.py --note "approved by user <date>"
 
 Design (docs/experiment_log.md, LIT-3). Every detector is fitted on the simulated tuning split
 (seed 0, fold ``all``) and its 5 % false-alarm threshold set on the simulated calib split. For each
@@ -12,53 +12,38 @@ bootstrap of ``bidrig.realeval``. No real label is used for fitting. The simulat
 shift, and the share of missing features is reported.
 """
 
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 import argparse
 import json
 import time
-from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
-from _common import RESULTS
 
-from bidrig.datasets import CACHE_DIR, FEATURE_VERSION, load_table
+from bidrig.cli import results_dir
+from bidrig.datasets import load_table
 from bidrig.detectors.published_methods import PUBLISHED_DETECTORS
-from bidrig.features import TABLE_FEATURES, market_features
 from bidrig.metrics import threshold_at_far
 from bidrig.models import make_design
-from bidrig.realdata import load
-from bidrig.realeval import bootstrap_fold, tender_matrix
+from bidrig.realeval import bootstrap_fold
+from bidrig.realwin import (
+    DATASETS_USED,
+    FAR,
+    SIM_SEED,
+    STRIDE,
+    WINDOW,
+    tender_window_index,
+    window_features,
+)
+from bidrig.retrain import OURS
 
-OURS = ("full_gbm", "previous", "stat_auc", "rl_screens")
+RESULTS = results_dir("real")
+
 DESIGNS = OURS + tuple(PUBLISHED_DETECTORS)
-DATASETS_USED = ("brazil", "italy", "japan")
-WINDOW, STRIDE, FAR, SIM_SEED = 30, 5, 0.05, 0
 REFERENCE = "full_gbm"
-
-
-def window_row(args):
-    bids, est, k = args
-    keep = ~np.isnan(bids).all(axis=0)
-    f = market_features(bids[:, keep], est, np.random.default_rng([2026, k]))
-    return [f[c] for c in TABLE_FEATURES]
-
-
-def window_features(name: str, workers: int):
-    path = CACHE_DIR / f"realwin_v{FEATURE_VERSION}_{name}_W{WINDOW}_S{STRIDE}.npz"
-    bids, est, lab, tid, _ = tender_matrix(load(name))
-    starts = list(range(0, bids.shape[0] - WINDOW + 1, STRIDE))
-    if path.exists():
-        return np.load(path)["X"], starts, lab
-    jobs = [(bids[s : s + WINDOW], est[s : s + WINDOW], k) for k, s in enumerate(starts)]
-    with ProcessPoolExecutor(max_workers=workers) as ex:
-        X = np.array(list(ex.map(window_row, jobs, chunksize=2)), dtype=float)
-    CACHE_DIR.mkdir(exist_ok=True)
-    np.savez(path, X=X)
-    return X, starts, lab
-
-
-def tender_window_index(n_tenders: int, starts: list) -> np.ndarray:
-    centres = np.array(starts) + WINDOW // 2
-    return np.abs(np.arange(n_tenders)[:, None] - centres[None, :]).argmin(axis=1)
 
 
 def main():

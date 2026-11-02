@@ -1,12 +1,17 @@
 """Check that the same seed gives identical features in separate processes and worker counts.
 
-python scripts/check_determinism.py
+python scripts/benchmark/check_determinism.py
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import subprocess
 import sys
 
-from _common import ROOT
+from bidrig.cli import ROOT
 
 CODE = (
     "import hashlib,numpy as np;"

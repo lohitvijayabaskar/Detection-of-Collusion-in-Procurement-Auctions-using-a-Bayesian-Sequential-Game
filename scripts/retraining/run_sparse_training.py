@@ -1,59 +1,33 @@
 """IMP-2: detectors fitted on dense plus real-like sparse simulated markets.
 
-python scripts/run_sparse_training.py --stage guard --seeds 0-2
-python scripts/run_sparse_training.py --stage real --seeds 0-2     (only if the guard holds)
+python scripts/retraining/run_sparse_training.py --stage guard --seeds 0-2
+python scripts/retraining/run_sparse_training.py --stage real --seeds 0-2     (only if the guard holds)
 
 ``base`` fits on the ``tuning`` split; ``pooled`` fits on ``tuning`` plus ``tuning_sparse``.
 Stage ``guard`` reports macro leave-one-mechanism-out AUC on the dense and sparse validation
 splits and the highest false-alarm rate; stage ``real`` scores the cached real windows
-(run_real_market_scoring.py) once and reports tender-level AUC. Never touches the test split.
+(scripts/real_data/run_real_market_scoring.py) once and reports tender-level AUC. Never touches the test split.
 """
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import argparse
 import json
 
 import numpy as np
-from _common import RESULTS, parse_seeds
-from run_real_market_scoring import DATASETS_USED, tender_window_index, window_features
 
-from bidrig.collusion import IN_SCOPE
-from bidrig.datasets import FeatureTable, load_table
+from bidrig.cli import parse_seeds, results_dir
+from bidrig.datasets import load_table
 from bidrig.metrics import auc, threshold_at_far
 from bidrig.models import make_design
 from bidrig.realeval import bootstrap_fold
+from bidrig.realwin import DATASETS_USED, FAR, tender_window_index, window_features
+from bidrig.retrain import OURS, fa_all, macro_lomo, pool
 
-OURS = ("full_gbm", "previous", "stat_auc", "rl_screens")
-FAR = 0.05
-
-
-def pool(a: FeatureTable, b: FeatureTable) -> FeatureTable:
-    return FeatureTable(
-        *(np.concatenate([getattr(a, k), getattr(b, k)]) for k in a.__dataclass_fields__)
-    )
-
-
-def macro_lomo(design: str, tune: FeatureTable, target: FeatureTable) -> tuple[float, float]:
-    """Macro LOMO AUC of ``design`` on ``target`` and the highest honest-set alarm-free score."""
-    honest = target.set_name.astype(str)
-    is_h = np.array([s.startswith("honest@") for s in honest])
-    aucs = []
-    for m in IN_SCOPE:
-        model = make_design(design).fit(tune.X[tune.mechanism != m], tune.y[tune.mechanism != m])
-        s = model.score(target.X)
-        aucs.append(auc(s[target.mechanism == m], s[is_h]))
-    return float(np.mean(aucs)), float(min(aucs))
-
-
-def fa_all(design: str, tune: FeatureTable, calib: FeatureTable, target: FeatureTable) -> float:
-    model = make_design(design).fit(tune.X, tune.y)
-    thr = threshold_at_far(model.score(calib.X), FAR)
-    names = target.set_name.astype(str)
-    rates = [
-        float(np.mean(model.score(target.X)[names == n] > thr))
-        for n in sorted(set(names))
-        if n.startswith("honest@")
-    ]
-    return max(rates)
+RESULTS = results_dir("retraining")
 
 
 def guard(seeds):
