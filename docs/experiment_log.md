@@ -372,3 +372,39 @@ results/locked_4_rl_screens.{json,md}.
   of feature cells missing for Brazil, Italy, Japan); Brazil has only 15 windows, so its
   intervals are unreliable (several points lie at the edge of their CI); the window size
   (30) and step (5) were not tuned; one simulator seed.
+
+## IMP-1: improving our detectors on real Japan / Italy / Brazil (pre-registered 2026-11-02)
+
+- Request: improve our four detectors' AUC on the three real datasets so they beat the others,
+  without hurting anything else. Real data are small (101 / 278 / 1080 tenders) and I have
+  already seen LIT-3 on them, so any choice made from real results is exploratory, not a
+  confirmation. Guard rails: a fixed list of variants, all reported, none dropped; the test split
+  and the locked protocol are untouched.
+- Variants (fixed before running):
+  - VA quantile map: each real window feature is replaced by the simulated tuning-split feature
+    value at the same within-dataset rank (label-free; the detector and the simulation are
+    unchanged).
+  - VB fusion: `ens:<base>+cv`, the detector plus the variance screen as a sum of standardised
+    scores (`bidrig/detectors/ensembles.py`); changes the detector, so it is also run on the
+    simulated validation split.
+  - VAB both.
+- Hypotheses: VA raises real AUC for our detectors in at least two of three countries; VB raises
+  Brazil and Japan; no variant of ours has a paired interval above `pub:variance_screen` in all
+  three countries (i.e. "beats all others" is expected to fail).
+- Success guard for VB (simulated validation, seeds 0-9): macro LOMO AUC no more than 0.01 below
+  `full_gbm`'s, and highest false-alarm rate no larger than 0.10.
+- IMP-1 results. Real windows (`results/real_variants_1.md`): fusion `ens:*+cv` lifts our detectors
+  to the variance screen's level (Brazil 0.897, Japan 0.683 for full_gbm, previous, rl_screens;
+  the base scores are near constant there, so the fused score is the screen). `ens:stat_auc+cv`
+  is nominally highest (Brazil 0.921 with VA, Japan 0.730, Italy 0.695 with VA) but its paired
+  intervals against the screen include zero. VA alone helps Japan (full_gbm +0.175
+  [+0.090, +0.254], stat_auc +0.077 [+0.025, +0.139]) and is mixed in Brazil and Italy
+  (full_gbm Brazil -0.082 [-0.212, +0.032]).
+- Simulated guard (`results/literature_comparison_imp1_val.md`, validation, seeds 0-9): FAILED for
+  every fusion. Macro LOMO AUC: stat_auc+cv 0.808, rl_screens+cv 0.794, full_gbm+cv 0.793,
+  previous+cv 0.783 against full_gbm 0.862 (paired difference -0.053 to -0.079, intervals below
+  zero; limit was -0.01). Highest false-alarm rate also exceeds 0.10 for previous+cv (0.098 is
+  under; none above), but the AUC loss alone fails the guard.
+- Conclusion: the fused detectors are NOT adopted as replacements. Hypothesis "beats all others"
+  is falsified: no variant of ours is separated from the variance screen on real data. VA is
+  safe for the simulator (it changes only real-data inputs) but helps reliably only in Japan.

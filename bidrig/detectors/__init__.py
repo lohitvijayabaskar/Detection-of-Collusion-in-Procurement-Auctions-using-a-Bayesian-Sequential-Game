@@ -10,11 +10,13 @@ One module per detector family, all depending only on ``base`` (interface and re
   stat_auc       variant: validation-tuned logistic regression
   rl_screens     variant: screen-subset selection by a bandit
   published_methods  re-implemented published ideas (``pub:*``) for the literature comparison
+  ensembles      variant: each detector fused with the variance screen (``ens:*``)
 
 Use ``make(name)`` to build a detector; every detector has ``fit(X, y)`` and ``score(X)``.
 """
 
 from bidrig.detectors import (  # noqa: F401  (importing a module registers its designs)
+    ensembles,
     gbm_groups,
     previous,
     published_methods,
