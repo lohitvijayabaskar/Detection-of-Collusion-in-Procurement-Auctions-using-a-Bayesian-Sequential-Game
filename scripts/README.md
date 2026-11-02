@@ -52,6 +52,9 @@ to `results/logs/`.
 | script | what it does | writes |
 |---|---|---|
 | `make_figures.py` | Regenerate the paper figures from logged result files (no experiment re-run) | `docs/figures/` |
+| `make_report_figures.py` | Draw the four newer report figures from logged results and copy the earlier eight | `report/figures/` |
+| `check_latex.py` | Static checks of `report/main.tex` (no TeX engine needed) | stdout |
+| `zip_report.py` | Package the LaTeX source, figures and build notes | `report/dist/bidrig_report_latex.zip` |
 
 Only `run_locked_test.py` and `run_real_lodo.py` were approved as one-off test-split or
 real-data runs. The other real-data scripts were each approved and run once (see

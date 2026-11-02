@@ -10,6 +10,7 @@
 | `design/frozen_design_previous.md` | Frozen design of the `previous` variant (locked run 2) |
 | `design/frozen_design_stat_auc.md` | Frozen design of the `stat_auc` variant (locked run 3) |
 | `design/frozen_design_rl_screens.md` | Frozen design of the `rl_screens` variant (locked run 4) |
+| `archive/` | Older material kept for the record (the first compiled report, out of date) |
 | `figures/` | Paper figures (PNG) with their data tables (`data/`) and an index (`README.md`) |
 
 Result files live in `../results/<group>/` (benchmark, locked, literature, real, retraining); raw run output in
@@ -21,5 +22,7 @@ stat_auc_selection and rl_screens_arms files in `benchmark/`; `locked_*` in `loc
 `literature_comparison_*` in `literature/`; `real_*`, `window_scaling_*`, `cv_hybrid_*` in `real/`;
 `sparse_training_*`, `rule_training_*`, `tender_detector_*` in `retraining/`), the four design
 files moved to `docs/design/`, and `scripts/<name>.py` is now `scripts/<group>/<name>.py`.
-`bid_rigging_report_v2.pdf` is the compiled project report. Its editable source is the online
-report document; it is not regenerated automatically.
+The current report is the LaTeX source in `../report/` (build notes in `report/README.md`) and the online
+report document; neither is regenerated automatically. `archive/bid_rigging_report_v2.pdf` is the older
+compiled report from before the literature comparison and the real-data attempts (IMP-1 to IMP-7); it is
+kept for the record and is out of date.

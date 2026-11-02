@@ -23,6 +23,7 @@ python scripts/benchmark/run_validation.py --tag <tag> --designs full_gbm,dep_gb
 python scripts/benchmark/run_variant_validation.py --variant <name> --tag <tag> --seeds 0-9   # variant vs full_gbm
 python scripts/benchmark/run_locked_test.py --design <name> --note "<why frozen>"   # LOCKED, once per design
 python scripts/tools/make_figures.py                   # regenerate docs/figures from logged results
+python scripts/tools/make_report_figures.py            # report/figures from logged results; then check_latex.py, zip_report.py
 ```
 
 Real data (Japan, Italy, Brazil) lives outside the repo: set `BIDRIG_REAL_DATA` to the folder

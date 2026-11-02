@@ -4,7 +4,7 @@ A simulator of repeated first-price procurement tenders with persistent bidders,
 imposed collusion mechanisms, market-level detectors, and a locked evaluation protocol
 (leave-one-mechanism-out, held-out market sizes and cost spreads, 10 seeds, bootstrap CIs).
 
-Status (2026-11-01): three locked test runs, one per frozen detector. For each, three of the
+Status (2026-11-03): four locked test runs, one per frozen detector. For each, three of the
 four pre-registered criteria are met; C1 (every held-out mechanism at AUC ≥ 0.85) is not. By
 the project's own criteria this is not publication-ready. See `docs/experiment_log.md` for every
 run and `docs/claims_table.md` for what is supported.
@@ -14,9 +14,20 @@ run and `docs/claims_table.md` for what is supported.
 | `full_gbm` (run 1) | 0.870 [0.862, 0.878] | 0.766 | no | yes | yes | yes |
 | `previous` (run 2): without the within-firm null | 0.856 [0.846, 0.866] | 0.738 | no | yes | yes | yes |
 | `stat_auc` (run 3): validation-tuned logistic model | 0.862 [0.854, 0.869] | 0.805 | no | yes | yes | yes |
+| `rl_screens` (run 4): screen-subset selection by a bandit | 0.872 [0.863, 0.880] | 0.772 | no | yes | yes | yes |
 
-A fourth variant, `rl_screens` (screen-subset selection by a bandit), matches `full_gbm` on
-validation (0.863 vs 0.862, paired +0.001 [-0.001, 0.003]); it has no locked run yet. Code layout and how to add a detector: `CLAUDE.md`.
+Code layout and how to add a detector: `CLAUDE.md`.
+
+## Since the locked runs (2026-11-02 and 2026-11-03)
+
+On simulated validation markets our four detectors lead nine adapted published methods (macro
+LOMO AUC 0.848 to 0.864 against 0.806 or lower, `docs/results_summary.md`). On the real
+Brazil, Italy and Japan tenders none of them beats the coefficient-of-variation (CV) bid screen,
+a published method kept as a credited baseline (`bidrig/tender_screen.py`, not one of our
+detectors): tender AUC 0.894, 0.630 and 0.739. Six attempts to close the gap are logged as IMP-1
+to IMP-6 in `docs/experiment_log.md`: sparse-market training helped Brazil by about 0.1 and left
+Italy flat; shorter windows, simulated Italy and Japan auction rules, a screen hybrid and a
+per-tender detector did not help. Results, positives and negatives: `docs/results_summary.md`.
 
 ## Locked result for `full_gbm` (run 1, seeds 0-9, 95 % bootstrap CIs)
 
@@ -61,7 +72,9 @@ python scripts/benchmark/run_validation.py --tag first --designs full_gbm,knowle
   (García Rodríguez et al. 2022). Pair features beat the screens on Italy only (+0.144
   [0.078, 0.234] AUC). On Japan and Brazil a single CV screen does as well or better, and
   the alarm threshold did not transfer to Japan (26.5 % false alarms). See
-  `results/real/real_lodo_1.md`.
+  `results/real/real_lodo_1.md`. Later simulator-trained detectors do not beat the CV screen on
+  any of the three countries (`docs/results_summary.md`); the Italy interval for the screen
+  includes chance.
 - Small cartels inside a competitive fringe, bid suppression (when held out) and noisy or
   defecting cartels are not detected at AUC ≥ 0.85.
 - Change scans (single-change and epidemic) and the HMM/CUSUM layer added no measurable

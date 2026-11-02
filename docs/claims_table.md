@@ -1,8 +1,10 @@
 # Claims table
 
-All numbers are from LOCKED run 1 (`results/locked/locked_1_full_gbm.json`, design full_gbm, hash
+Numbers are from LOCKED run 1 (`results/locked/locked_1_full_gbm.json`, design full_gbm, hash
 6cc622540eac3929, seeds 0-9, two-level bootstrap 95 % CI, 1000 resamples) unless marked
-"validation". Synthetic data only. Which of these become paper claims is the user's decision
+"validation" or tied to a named run (claims 18 to 24 come from the literature comparison and the
+real-data attempts IMP-1 to IMP-7 in `docs/experiment_log.md`). Synthetic data except where the
+claim names the real tenders. Which of these become paper claims is the user's decision
 (none chosen yet).
 
 | # | Candidate claim | Status | Evidence |
@@ -24,10 +26,18 @@ All numbers are from LOCKED run 1 (`results/locked/locked_1_full_gbm.json`, desi
 | 15 | A 5 % false-alarm threshold transfers across countries | NOT supported | held-out FA: Italy 0.007, Brazil 0.088, Japan 0.265 |
 | 16 | The within-firm (second) null improves the full detector | supported (validation paired; locked unpaired) | validation paired difference previous - full_gbm -0.014 [-0.019, -0.008]; locked run 2 `previous` 0.856 [0.846, 0.866] vs locked run 1 `full_gbm` 0.870 [0.862, 0.878], CIs overlap slightly; a paired locked comparison was not run |
 | 17 | A plain logistic model on the literature and dependence features matches the gradient-boosted detector | supported (locked, unpaired) | locked run 3 `stat_auc` macro AUC 0.862 [0.854, 0.869] vs run 1 `full_gbm` 0.870 [0.862, 0.878], CIs overlap; macro precision@10 % 0.805 vs 0.766; validation-tuned (validation 0.864, locked 0.862); paired locked comparison not run |
+| 18 | `rl_screens` (bandit-selected screen subset) matches the other detectors on a locked run | supported (locked run 4, C1 not met) | macro LOMO AUC 0.872 [0.863, 0.880] vs lit GBM 0.803 [0.792, 0.812]; macro precision@10 % 0.772 [0.757, 0.788]; C2 to C4 met |
+| 19 | Our four detectors beat nine adapted published methods on simulated markets | supported (validation, 10 seeds) | macro LOMO AUC 0.848 to 0.864 vs best published `pub:ml_screens` 0.806 [0.795, 0.816] (LIT-1); adaptations are ours, not the authors' code |
+| 20 | Simulator-trained detectors beat a plain bid-spread screen on real tenders | NOT supported | tender AUC, best version of ours (chosen after seeing the scores, so optimistic) vs the CV screen: Brazil 0.843 vs 0.894, Italy 0.618 vs 0.630, Japan 0.615 vs 0.739 (IMP-2 to IMP-7) |
+| 21 | Training on sparse many-firm simulated markets improves real-tender AUC | partly supported | Brazil about +0.1 for `full_gbm`, `rl_screens`, `previous`; Italy flat; Japan small; seed-0 paired intervals mostly include 0; `stat_auc` in Brazil falls to 0.277 (IMP-2) |
+| 22 | Adding Italy-style (average-bid) and Japan-style (price-floor) simulated markets improves real Italy and Japan | NOT supported | simulated Italy/Japan AUC +0.11 to +0.20, but real Italy worse for all four detectors and Japan worse for three (IMP-4, 2 seeds) |
+| 23 | Scoring each tender on its own with a model trained on simulated per-tender labels improves on window scoring | NOT supported | below the CV screen alone in all three countries (−0.26, −0.18, −0.16); simulated tender-level AUC only 0.62 (IMP-6) |
+| 24 | The CV bid screen alone is a strong baseline on real tenders | supported with caveats | 0.894 [0.830, 0.965], 0.630 [0.464, 0.792], 0.739 [0.673, 0.794]; published method, not ours; Italy interval includes chance; whether the dataset's tender label used such screens is unchecked (IMP-7) |
 
 ## Limitations (state in any write-up)
 
-- Real-data evidence is three cartel cases (one per country) at tender level, from García Rodríguez et al. (2022); the market-level simulator detector could not be applied directly (D2).
+- Real-data evidence is three cartel cases (one per country) at tender level, from García Rodríguez et al. (2022); the market-level simulator detector could only be applied through sliding windows (D2, LIT-3).
+- Later real-data runs were informed by earlier real results, so they are not clean final tests; real samples are small (Brazil 101 tenders) and later runs used 2 to 3 seeds.
 - Small cartels in a large competitive fringe (2-3 firms), bid suppression (when held out) and noisy/defecting cartels stay below AUC 0.85.
 - Detection of bid suppression under LOMO relies on signals the other mechanisms share; its own signal (missing bids) is not learned when it is held out.
 - The detector is a market-level score; it does not identify cartel members.

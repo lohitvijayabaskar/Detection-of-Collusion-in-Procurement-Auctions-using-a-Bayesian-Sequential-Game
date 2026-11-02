@@ -1,0 +1,406 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+
+\graphicspath{{figures/}}
+\setlist{itemsep=2pt,topsep=3pt}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\ci}[3]{#1\,[#2,\,#3]}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+
+\title{Bid-Rigging Detection Benchmark:\\ Project Report}
+\author{Author names withheld for review}
+\date{Updated 3 November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We build a benchmark of simulated repeated procurement tenders with eight imposed cartel mechanisms, a
+locked evaluation protocol, and four detectors that read only public bid data. On simulated validation
+markets all four detectors (macro leave-one-mechanism-out AUC 0.848 to 0.864) beat nine adapted published
+methods (0.806 or lower). On a locked test the main detector reaches \ci{0.870}{0.862}{0.878} against
+\ci{0.803}{0.792}{0.812} for a gradient-boosted model on the standard screens, but four of eight held-out
+mechanisms stay below AUC 0.85, so the pre-registered criterion C1 is not met. On real tenders from Brazil, Italy
+and Japan none of our simulator-trained detectors beats the coefficient-of-variation (CV) bid screen, a published
+screen that we keep as a credited baseline (tender AUC 0.894, 0.630 and 0.739). Six logged attempts to close
+that gap did not succeed; only training on sparse, many-firm simulated markets helped, and only in Brazil. We
+report the positives and the negatives side by side.
+\end{abstract}
+
+\section{Introduction}
+
+Competition authorities use screens built from the bid distribution, such as the coefficient of variation or
+relative distance, to flag suspicious tenders. Such screens are usually checked on the kinds of cartel they were
+designed for. This project asks which bid-rigging schemes a regulator can detect from public bids alone,
+including schemes the detector has never seen.
+
+The project began as a study of reinforcement-learning firms that might learn to collude. In that environment,
+cartels formed briefly and collapsed within about ten training iterations. Measured payoffs explained why: against a
+competitive fringe, cartel members earned less than honest firms even without fines, and only a cartel of all 20
+firms gained, by about $+0.5$ per round. With almost no cartels to find, the detection question could not be
+answered, so the project imposes cartels directly, as forensic studies do, and concentrates on a rigorous
+detection test.
+
+Figure~\ref{fig:design} shows the study design. The main finding is a contrast: our detectors lead on simulated
+markets and do not beat a published screen on real tenders.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig12_study_design.png}
+\caption{Study design. Simulated markets (honest and eight cartel mechanisms) feed market features, which our four
+detectors and the published methods score. Both are evaluated on the simulated protocol and on real tenders.}
+\label{fig:design}
+\end{figure}
+
+\section{Benchmark}
+
+\subsection{Simulator}
+A market is a fixed set of 6 to 30 persistent firms that meet in 20 to 60 sequential first-price tenders. A firm's
+cost is project size times a persistent efficiency, a type specialisation, idiosyncratic noise, and a capacity
+backlog that raises cost after recent wins (an honest source of rotation-like patterns). The buyer's public estimate
+is project size times noise and is never built from realised costs. Honest bids are cost times a uniform market
+markup of 0 to 25\,\% plus small firm-specific markups and competition shading. Market size, cost spread,
+estimate noise, participation, specialisation, and capacity effects are randomised per market.
+
+\subsection{Collusion mechanisms}
+Eight mechanisms are imposed on some markets: rotation, cover bidding, complementary bidding, price fixing (three
+levels), a partial cartel with a competitive fringe, a noisy or defecting cartel, an intermittent cartel active in one
+window of tenders, and bid suppression. A ninth, uniform-markup collusion, serves as a negative control and is out
+of scope by construction: without cost data a common price rise looks like higher costs. Cartels are imposed, not
+equilibrium behaviour, and the parameter ranges are design choices.
+
+\subsection{Protocol}
+Splits are \emph{tuning} (fit), \emph{calib} (honest markets, sets the 5\,\% false-alarm threshold),
+\emph{validation} (design choices, moderately shifted sizes and spreads) and a locked \emph{test} (unseen sizes and
+spreads plus honest stress sets). Each mechanism is scored by a model trained without it
+(leave-one-mechanism-out, LOMO). The criteria were fixed before any validation number was seen:
+\begin{itemize}
+\item C1: LOMO AUC $\geq 0.85$ for every held-out mechanism, including unseen sizes and spreads;
+\item C2: false alarms $\leq 10\,\%$ on every honest set;
+\item C3: macro AUC beats the literature baselines with a confidence interval excluding zero;
+\item C4: precision at 10\,\% above the base rate (0.167), with a confidence interval excluding it.
+\end{itemize}
+Results use 10 seeds with a two-level bootstrap (seeds, then markets), paired across detectors. The locked test is
+run once per frozen design, and repeat runs of the same design hash are refused.
+
+\section{Detectors}
+
+\textbf{Features.} Market features combine the seven literature screens per tender (CV, skewness, kurtosis,
+relative distance, a variant of it, normalised gap and spread) with identity-dependence statistics computed on
+residuals $\log(\text{bid}/\text{estimate})$ minus the tender median, which removes the estimate, tender shocks and
+uniform markups. The dependence statistics are standardised against two within-market permutation nulls: shuffling
+bids among each tender's participants, and shuffling each firm's residuals across its own tenders. Participation
+features, change scans and a sequential layer (CUSUM, hidden-Markov filter) complete the 56 feature columns.
+
+\textbf{Our four detectors} share these feature groups and differ in model and selection:
+\code{full_gbm} (gradient boosting on all features; the reference), \code{previous} (the same without the
+within-firm null), \code{stat_auc} (a validation-tuned logistic regression on literature and dependence features),
+and \code{rl_screens} (screen-subset selection by a bandit).
+
+\textbf{Published methods.} For the literature comparison we re-implemented nine published ideas as detectors on the same
+features (variance screen, relative distance, Benford test, randomisation groups, co-bidding network, sequential
+statistic, machine-learning screens, mixture-model clustering, isolation forest). These are our adaptations, not the
+original authors' code.
+
+\textbf{Credited baseline.} The coefficient-of-variation (CV) screen, applied to one tender at a time, is a
+published bid-rigging screen. It is kept in the toolkit as a baseline, with a fixed direction (low spread is
+suspicious), no fitting and no tuning. It is not one of our detectors and is not claimed as new. Its original
+source still needs to be checked and cited.
+
+\section{Results on simulated markets}
+
+\subsection{Locked test}
+Table~\ref{tab:locked} gives the four locked runs. Each of the four met C2, C3 and C4, and none met C1.
+
+\begin{table}[H]
+\centering
+\caption{Locked test, seeds 0--9, 95\,\% bootstrap intervals.}
+\label{tab:locked}
+\begin{tabular}{lccc}
+\toprule
+Detector (locked run) & Macro LOMO AUC & Macro precision@10\% & C1 / C2 / C3 / C4 \\
+\midrule
+\code{full_gbm} (1) & \ci{0.870}{0.862}{0.878} & 0.766 & no / yes / yes / yes \\
+\code{previous} (2) & \ci{0.856}{0.846}{0.866} & 0.738 & no / yes / yes / yes \\
+\code{stat_auc} (3) & \ci{0.862}{0.854}{0.869} & 0.805 & no / yes / yes / yes \\
+\code{rl_screens} (4) & \ci{0.872}{0.863}{0.880} & 0.772 & no / yes / yes / yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For \code{full_gbm}: rotation, price fixing, complementary and cover bidding are detected at AUC $\geq 0.92$ in
+every condition. Four mechanisms stay below 0.85: partial cartel with a fringe (0.672), bid suppression (0.744),
+noisy or defecting cartels (0.823), and intermittent cartels at unseen spreads (0.849). Against a gradient-boosted
+model on the literature screens (\ci{0.803}{0.792}{0.812}) the paired difference is $+0.067$ [0.060, 0.074], and
+against the single screens $+0.196$ to $+0.382$. False alarms reach at most 0.075 [0.050, 0.105] on unseen sizes.
+Every held-out mechanism has precision@10\,\% above the 0.167 base rate (lowest 0.378). The uniform-markup control
+scores AUC \ci{0.478}{0.450}{0.503}, indistinguishable from honest markets, as expected.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{fig1_locked_auc_by_mechanism.png}
+\caption{Locked test, \code{full_gbm}: AUC per held-out mechanism and condition, with the 0.85 target.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{fig2_locked_vs_baselines.png}
+\caption{Locked test: macro LOMO AUC of \code{full_gbm} against the literature-screen model and the seven single
+screens.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{fig3_locked_false_alarms.png}
+\caption{Locked test: false-alarm rate on six honest test sets.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{fig4_locked_precision10.png}
+\caption{Locked test: precision at 10\,\% per mechanism against the 0.167 base rate.}
+\end{figure}
+
+\subsection{What drove the gain}
+On validation, the gain over the literature screens comes from the identity-dependence features. Adding the
+within-firm null raised the dependence-only model from 0.771 to 0.826 and the full model from 0.847 to 0.862.
+Change scans and the sequential layer add no measurable power (dropping either changes the full model by at most
+0.002), and a knowledge-directed tail score, participation features and monotone constraints each moved the macro
+AUC by at most 0.005, within the interval.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{fig5_validation_history.png}
+\caption{Validation history across design iterations (macro and worst-mechanism AUC).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{fig6_ablation.png}
+\caption{Validation ablation of feature groups.}
+\end{figure}
+
+\subsection{Comparison with nine published methods}
+Table~\ref{tab:lit} compares all detectors on the validation split (10 seeds). The four detectors of ours lead
+every published adaptation; the best published one, the machine-learning screen model, scores 0.806.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Validation split, macro LOMO AUC with 95\,\% intervals, worst scheme and highest honest-set false-alarm
+rate.}
+\label{tab:lit}
+\begin{tabular}{lccc}
+\toprule
+Detector & Macro LOMO AUC & Worst scheme & Highest FA \\
+\midrule
+\code{stat_auc} (ours) & \ci{0.864}{0.856}{0.871} & 0.673 & 0.085 \\
+\code{rl_screens} (ours) & \ci{0.863}{0.855}{0.871} & 0.672 & 0.078 \\
+\code{full_gbm} (ours) & \ci{0.862}{0.853}{0.871} & 0.668 & 0.073 \\
+\code{previous} (ours) & \ci{0.848}{0.839}{0.855} & 0.647 & 0.075 \\
+\code{pub:ml_screens} & \ci{0.806}{0.795}{0.816} & 0.562 & 0.089 \\
+\code{pub:relative_distance} & \ci{0.676}{0.662}{0.691} & 0.544 & 0.199 \\
+\code{pub:variance_screen} & \ci{0.651}{0.633}{0.670} & 0.525 & 0.102 \\
+\code{pub:isolation_forest} & \ci{0.622}{0.603}{0.643} & 0.471 & 0.238 \\
+\code{pub:mixture_cluster} & \ci{0.592}{0.568}{0.616} & 0.506 & 0.055 \\
+\code{pub:benford} & \ci{0.582}{0.566}{0.597} & 0.496 & 0.087 \\
+\code{pub:cobidding_network} & \ci{0.508}{0.491}{0.523} & 0.489 & 0.076 \\
+\code{pub:bayesian_sequential} & \ci{0.494}{0.478}{0.510} & 0.471 & 0.063 \\
+\code{pub:randomisation_groups} & \ci{0.445}{0.420}{0.471} & 0.228 & 0.077 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results on real tenders}
+
+\subsection{Data and first real-data run}
+The real data are the bid-level datasets of Garc\'ia Rodr\'iguez et al.~\cite{garcia2022}: Brazil (101 tenders, 33
+collusive), Italy (278, 143) and Japan (1080, 123). Labels are the authors' thresholded tender labels. The first
+run was a pre-registered, tender-level leave-one-dataset-out evaluation: the tender's own screens plus pair features
+computed from all other tenders, trained on two countries and tested on the third. Pair features beat the
+screens-only model in Italy ($+0.144$ [0.078, 0.234] AUC), where the same firms meet repeatedly, but not in Japan
+($+0.018$ [$-0.032$, 0.069]) or Brazil ($-0.013$ [$-0.109$, 0.177]). A single CV screen did as well or better
+there (Japan 0.739, Brazil 0.873), and a threshold set on two countries gave 0.265 false alarms on Japan.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{fig7_real_data_lodo.png}
+\caption{First real-data run: tender-level leave-one-country-out AUC and false alarms.}
+\end{figure}
+
+\subsection{Simulator-trained detectors on the real tenders}
+The detectors of Section~3 score markets, so for the real data we cut each dataset into windows of 30 consecutive
+tenders (all firms in the window) and give each tender the score of the nearest window. Table~\ref{tab:real} and
+Figure~\ref{fig:real} give tender AUC. None of our detectors beats the CV screen in any country.
+
+\begin{table}[H]
+\centering
+\caption{Tender AUC on the real tenders. Our rows are the sparse-market-trained fits (mean of 3 seeds); published
+methods use 30-tender windows and one fit; the CV screen scores each tender on its own bids with no fitting.}
+\label{tab:real}
+\begin{tabular}{lccc}
+\toprule
+Method & Brazil & Italy & Japan \\
+\midrule
+CV screen (published, credited baseline) & \textbf{0.894} & \textbf{0.630} & \textbf{0.739} \\
+\code{pub:variance_screen} & 0.897 & 0.620 & 0.683 \\
+\code{pub:isolation_forest} & 0.867 & 0.522 & 0.732 \\
+\code{pub:relative_distance} & 0.859 & 0.539 & 0.680 \\
+\code{pub:ml_screens} & 0.826 & 0.460 & 0.614 \\
+\code{rl_screens} (ours) & 0.803 & 0.451 & 0.551 \\
+\code{full_gbm} (ours) & 0.802 & 0.473 & 0.539 \\
+\code{previous} (ours) & 0.714 & 0.466 & 0.522 \\
+\code{stat_auc} (ours) & 0.277 & 0.618 & 0.570 \\
+Per-tender detector (ours) & 0.639 & 0.453 & 0.578 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The 95\,\% intervals of the CV screen are \ci{0.894}{0.830}{0.965} (Brazil), \ci{0.630}{0.464}{0.792} (Italy) and
+\ci{0.739}{0.673}{0.794} (Japan). The Italy interval includes chance, so only Brazil and Japan are clearly
+informative.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig9_real_methods.png}
+\caption{Tender AUC on the real tenders by method; dashed line is chance. Green is the credited CV screen, blue the
+published methods, orange our detectors.}
+\label{fig:real}
+\end{figure}
+
+\subsection{Simulated versus real}
+Figure~\ref{fig:simreal} contrasts the two settings. Our detectors lead on simulated markets and fall to
+0.49--0.60 on average over the three real countries, while the simple screens hold up or improve. The CV screen in
+simulation is the market-level variance screen (0.651); on real tenders it is applied per tender.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{fig10_sim_vs_real.png}
+\caption{Macro LOMO AUC on simulated validation markets (left) against mean tender AUC over the three real
+countries (right).}
+\label{fig:simreal}
+\end{figure}
+
+\subsection{Attempts to close the gap}
+Six steps were logged, each pre-registered, with all outcomes reported (Table~\ref{tab:attempts},
+Figure~\ref{fig:attempts}).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Attempts to improve our detectors on the real tenders.}
+\label{tab:attempts}
+\begin{tabular}{p{1.3cm}p{5.2cm}p{7.6cm}}
+\toprule
+Step & Change & Outcome \\
+\midrule
+IMP-1 & Fuse each detector with the variance screen & Matches the screen on real data but costs 0.05 to 0.08
+simulated AUC; rejected \\
+IMP-2 & Train on sparse many-firm simulated markets & Old benchmark kept (dense AUC $+0.003$ to $+0.009$); Brazil
+about $+0.1$ for three detectors; Italy flat; Japan small; false alarms on sparse honest markets fall from 0.56--0.93 to
+about 0.02 \\
+IMP-3 & 20-tender scoring windows & No consistent change \\
+IMP-4 & Add Italy-style (average-bid) and Japan-style (price-floor) simulated markets & Simulated Italy and Japan AUC
+up 0.11 to 0.20; real Italy worse for all four detectors, Japan worse for three \\
+IMP-5 & \code{cv_hybrid}: \code{stat_auc} plus the CV screen & Above \code{stat_auc} alone (Brazil $+0.30$, Japan
+$+0.12$) but below the screen alone; costs 0.063 simulated AUC; dropped \\
+IMP-6 & Score each tender on its own with a model trained on simulated per-tender labels & Below the CV screen in all
+three countries ($-0.26$, $-0.18$, $-0.16$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{fig11_attempts.png}
+\caption{Tender AUC of our four detectors across versions, by country, against the CV screen (dashed).}
+\label{fig:attempts}
+\end{figure}
+
+\subsection{Why a simple screen wins (hypotheses)}
+In the simulator the CV screen alone is weak (macro AUC 0.651; best on cover bidding at 0.760), while on real tenders
+it scores 0.894 in Brazil and 0.739 in Japan. Possible reasons, none tested: real cartels may compress bids more than
+simulated ones; the real cases come from investigations, which may favour conspicuous cartels; the simulated
+screen is averaged over a whole market while the real label is per tender; and the dataset's tender label might have
+been built using screens like this one, which we have not checked.
+
+\section{Positives and negatives}
+
+\subsection*{Positives}
+\begin{itemize}
+\item On simulated markets all four of our detectors beat every published method (0.848 to 0.864 against 0.806 or
+lower), and score 0.93 to 0.97 on price fixing, complementary bidding, cover bidding and rotation.
+\item Sparse-market training left the old benchmark intact and cut false alarms on sparse honest markets from 0.56--0.93
+to about 0.02; Brazil improved by about 0.1 for three detectors.
+\item Adding Italy-style and Japan-style rules raised simulated AUC on those markets by 0.11 to 0.20.
+\item Every step was pre-registered, and every outcome, including the failures, is logged.
+\end{itemize}
+
+\subsection*{Negatives}
+\begin{itemize}
+\item No version of our detectors beats the plain CV screen in any of the three countries.
+\item Italy stays near chance (0.40 to 0.62), and \code{stat_auc} scores 0.277 in Brazil, below chance.
+\item The 5\,\% false-alarm threshold set on simulated data does not carry over: most of our detectors alarm on 80 to
+100\,\% of real tenders.
+\item The simulated Italy and Japan gains did not transfer; real Italy got worse for all four detectors.
+\item No detector reaches 0.85 on the partial-fringe mechanism (best 0.673), and C1 is not met on the locked test.
+\end{itemize}
+
+\section{Limitations}
+\begin{itemize}
+\item Four mechanisms stay below AUC 0.85 (partial cartel with a fringe, bid suppression, noisy or defecting cartels,
+intermittent cartels at unseen spreads). A 2--3 firm cartel leaves a trace in one or two of up to 435 firm pairs over only
+20--60 tenders, which may be close to an information limit (a hypothesis).
+\item Uniform-markup collusion is not identifiable from bids alone (an identification limit, shown by the control).
+\item The detectors score markets and do not identify cartel members. Cartels are imposed, not equilibrium behaviour.
+\item The frozen detector fails to transfer to the earlier reinforcement-learning simulator
+(Figure~\ref{fig:oldenv}): with the benchmark's threshold it flagged 99.7\,\% of honest episodes, and with a refitted
+threshold the failure remains in the ranking, not the calibration.
+\item Real samples are small (Brazil has 101 tenders) and later runs used 2 to 3 seeds, so most differences between
+versions lie within the intervals. The later real-data runs were informed by earlier real results and are not clean final
+tests.
+\item The dataset licence has not been checked; the original source of the CV screen still has to be verified and cited.
+\item The detectors were adapted from published ideas by us; they are not the original authors' implementations, and no
+locked run exists for the retrained, published or hybrid variants.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{fig8_old_env_transfer.png}
+\caption{The frozen detector on the earlier reinforcement-learning environment: AUC and alarm rates.}
+\label{fig:oldenv}
+\end{figure}
+
+\section{Reproducibility}
+All numbers come from logged result files in the repository (\code{results/} grouped by stage) and the experiment
+log (\code{docs/experiment_log.md}). Scripts are grouped under \code{scripts/} and run from the repository root. A golden test
+checks that a refactor changes no feature value and no detector score, and a determinism check confirms identical
+features across processes and worker counts. The locked-run hash covers every source file under the package, so
+moving code changes every future hash. The study-design, real-tender, simulated-versus-real and attempts figures
+are redrawn from the logged results by \code{scripts/tools/make_report_figures.py}.
+
+\section{Conclusion}
+The benchmark separates schemes that public bids reveal from schemes they do not. Our detectors do well on
+simulated markets and fail to beat a published bid-spread screen on three real cartel cases. The most useful next
+steps are better models of honest and collusive behaviour in the simulator, more real cartel cases, and per-market
+calibration.
+
+\begin{thebibliography}{9}
+\bibitem{garcia2022} Garc\'ia Rodr\'iguez, Rodr\'iguez-Montequ\'in, Ballesteros-P\'erez, Love and Signor (2022).
+Collusion detection in public procurement auctions with machine learning algorithms.
+\emph{Automation in Construction}, 133, 104047 (supplementary data).
+\end{thebibliography}
+
+\end{document}

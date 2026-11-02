@@ -3,12 +3,18 @@
 Framing chosen by the user on 2026-10-22: a benchmark paper with an honest partial negative
 result. Claims used: 2-6, 8, 10 and (added 2026-10-22) 13-15 from `docs/claims_table.md`.
 Claim 7 (C1 not met) is a headline limitation; claims 14-15 and the Japan/Brazil results are
-limitations. Simulator numbers come from LOCKED run 1 (`results/locked_1_full_gbm.json`:
+limitations. Simulator numbers come from LOCKED run 1 (`results/locked/locked_1_full_gbm.json`:
 design full_gbm, seeds 0-9, two-level bootstrap 95 % CIs, 1000 resamples) unless marked
-"validation". Real-data numbers come from REAL run 1 (`results/real_lodo_1.json`: hash
+"validation". Real-data numbers come from REAL run 1 (`results/real/real_lodo_1.json`: hash
 1cec4feb56110f6c, run once, moving-block bootstrap with block 20 and 1000 resamples).
 
 Target length: 4-6 pages plus appendix.
+
+Update 2026-11-03: the project now also has four locked runs (claim 18), a literature comparison
+on simulated markets (claim 19) and six logged attempts to improve real-tender performance
+(claims 20 to 24, Section 5.7). The LaTeX source of the current report is in `report/`. The
+report frames the real-data result honestly: the simulator-trained detectors lead on simulated
+markets and do not beat the published CV screen on the real tenders.
 
 ## Working title
 
@@ -166,7 +172,7 @@ third.
 - Why tender-level: windows of consecutive tenders do not form repeated markets. In Japan no
   window is majority-collusive and no firm bids 6 or more times in any window; Brazil gives 3-5
   windows (log D2). The market-level simulator detector therefore cannot be applied as is.
-- Design (`docs/real_data_design.md`, frozen and approved before the run):
+- Design (`docs/design/real_data_design.md`, frozen and approved before the run):
   - the tender's own literature screens;
   - pair features for the tender's bidders, computed on all other tenders (exact
     leave-tender-out): residual correlation, share of close bids, co-bidding;
@@ -186,6 +192,17 @@ third.
   not a general result.
 - Caveat in text: Turin uses an average-bid auction, so the gap and relative-distance screens
   mean something different there. The pair features do not depend on who wins.
+
+### 5.7 Real-tender attempts after the first real run (claims 20 to 24)
+
+- Table: tender AUC for our four detectors, the per-tender detector and the published methods,
+  with the CV screen as a credited baseline (`docs/results_summary.md`, section 2).
+- Attempts table: fusion with the variance screen (IMP-1), sparse-market training (IMP-2),
+  20-tender windows (IMP-3), Italy- and Japan-style auction rules (IMP-4), `cv_hybrid` (IMP-5,
+  dropped), per-tender detector (IMP-6). Only IMP-2 helped, in Brazil.
+- Positives and negatives as in the report section "Results after the real-data improvement
+  attempts". The CV screen is a published method; credit it and say its original source is still
+  to be checked.
 
 ## 6. Limitations and open problems (headline: claim 7, C1 not met)
 
@@ -258,9 +275,9 @@ third.
 - B: full validation history (V1, I1-I4, W2-1 to W2-3) from `docs/experiment_log.md`,
   including the reverted changes.
 - C: metric sanity tests and determinism check.
-- D: per-condition tables for all baselines from `results/locked_1_full_gbm.md`.
-- E: real-data design (`docs/real_data_design.md`), window and clustering diagnostics
-  (log D2), and the full per-country tables from `results/real_lodo_1.md`, including all
+- D: per-condition tables for all baselines from `results/locked/locked_1_full_gbm.md`.
+- E: real-data design (`docs/design/real_data_design.md`), window and clustering diagnostics
+  (log D2), and the full per-country tables from `results/real/real_lodo_1.md`, including all
   single screens.
 
 ## Do not claim
@@ -275,3 +292,5 @@ third.
 - That the detector works on other simulators or bid-generating processes (fails on the old
   RL environment, E1 and E2).
 - Validation numbers presented as test results.
+- That any of our detectors beats the CV screen on the real tenders, or that the CV screen is ours.
+- That the later real-data runs are clean tests (earlier real results informed them).
