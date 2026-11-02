@@ -609,3 +609,24 @@ results/locked_4_rl_screens.{json,md}.
   labels, does not help. Combining the screens with a learned model is worse than the single
   spread screen with a fixed direction. Window-level scoring was therefore not the main cause.
   The pre-registered design is kept; no variant was tried after seeing the real scores.
+
+## IMP-7: the CV screen as a fifth, credited entry (2026-11-03)
+
+- Request: the user asked for a fifth variant that performs as well on the real tenders as the
+  best screen, with "some amount of novelty" while keeping the same results. Declined as stated:
+  a change that leaves the results identical adds no new method, so presenting it as one would
+  misstate the work, and building a variant to match real-data scores is tuning on the test
+  labels. Done instead (option 1 agreed with the user): the coefficient-of-variation (CV) screen
+  is added to the toolkit as a credited literature baseline in `bidrig/tender_screen.py`
+  (`cv_screen_scores`), with `tests/test_tender_screen.py` and
+  `scripts/real_data/run_cv_screen_baseline.py`.
+- What it is: a published bid-rigging screen applied to one tender at a time: minus the
+  within-dataset percentile of the tender's CV of bids; tenders with fewer than three bids take
+  the median. Direction fixed (low CV suspicious; the simulated fit of `pub:variance_screen`
+  agrees); no fitting, no tuning, no label used. It is not one of our detectors and is not claimed
+  as new.
+- Result (`results/real/cv_screen_baseline.json`, tender AUC with block-bootstrap CI): Brazil
+  0.894 [0.830, 0.965], Italy 0.630 [0.464, 0.792], Japan 0.739 [0.673, 0.794]; identical to the
+  IMP-5 and IMP-6 reference. Its original literature source still has to be checked and cited.
+- Naming: earlier messages called this the "spread screen". The repository also has a different
+  screen named `spread`; this entry is the CV screen.

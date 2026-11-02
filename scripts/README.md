@@ -35,6 +35,7 @@ to `results/logs/`.
 | `run_real_literature.py` | Unsupervised literature detectors on the same protocol (LIT-2) | `results/real/real_literature_<n>.{json,md}` |
 | `run_real_market_scoring.py` | All simulator-trained detectors on 30-tender windows (LIT-3) | `results/real/real_market_scoring_1.{json,md}` |
 | `run_real_variants.py` | Rank-mapping and screen-fusion variants on the windows (IMP-1) | `results/real/real_variants_1.{json,md}` |
+| `run_cv_screen_baseline.py` | The credited CV-screen baseline on the three datasets (no fitting) (IMP-7) | `results/real/cv_screen_baseline.{json,md}` |
 | `run_window_scaling.py` | Shorter scoring windows (IMP-3) | `results/real/window_scaling_<W>.json` |
 
 ## retraining/ (IMP-2, IMP-4, IMP-6)

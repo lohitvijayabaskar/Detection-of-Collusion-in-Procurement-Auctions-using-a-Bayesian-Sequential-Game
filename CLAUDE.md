@@ -47,6 +47,7 @@ bidrig/
   report.py         plain-text tables
   realdata.py       loader for the real bid data (windowing helpers)
   realeval.py       tender-level leave-one-dataset-out evaluation on the real data
+  tender_screen.py  the published CV screen scored per tender (credited baseline, not our detector)
   realwin.py        sliding-window markets on the real tenders (cached window features)
   retrain.py        pooled retraining helpers: OURS, pool, macro LOMO and false-alarm guard checks
   cli.py            repo paths, results/<group> folders and seed parsing for scripts

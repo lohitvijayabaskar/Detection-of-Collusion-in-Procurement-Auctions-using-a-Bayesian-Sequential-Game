@@ -8,11 +8,13 @@ Every number comes from files in `results/` and the entries in `docs/experiment_
 - **Ours:** four simulator-trained detectors, `full_gbm`, `previous`, `stat_auc`, `rl_screens`
   (they share feature groups and differ in model and feature selection).
 - **Not ours, credited:** the `pub:*` detectors are our re-implementations of published ideas, and
-  the **spread screen** (coefficient of variation of a tender's bids, low spread = suspicious) is a
-  standard screen from the bid-rigging screening literature. The dataset paper (García Rodríguez
+  the **CV screen** (coefficient of variation of a tender's bids, low spread = suspicious) is a
+  standard screen from the bid-rigging screening literature. It is kept in the toolkit as a credited
+  baseline (`bidrig/tender_screen.py`, IMP-7), not as one of our detectors. The repository also has a
+  different screen named `spread`. The dataset paper (García Rodríguez
   et al. 2022, Zenodo 7111547) uses it among its screens. The original source of the screen should
   be checked and cited before the paper is written; I have not verified it at source.
-- **Dropped:** `cv_hybrid` (our `stat_auc` plus the spread screen, IMP-5). It beat `stat_auc` but
+- **Dropped:** `cv_hybrid` (our `stat_auc` plus the CV screen, IMP-5). It beat `stat_auc` but
   not the screen alone, and it lowered simulated accuracy. It is not offered as a variant.
 
 ## 1. Simulated benchmark (validation, seeds 0-9) [LIT-1]
@@ -40,7 +42,7 @@ the partial-fringe mechanism.
 
 | Method | Brazil | Italy | Japan |
 |---|---|---|---|
-| Spread screen alone (credited baseline, fixed direction, no real training) | **0.894** | **0.630** | **0.739** |
+| CV screen alone (credited literature baseline, fixed direction, no real training) | **0.894** | **0.630** | **0.739** |
 | pub:variance_screen (window) | 0.897 | 0.620 | 0.683 |
 | pub:isolation_forest (window) | 0.867 | 0.522 | 0.732 |
 | pub:relative_distance (window) | 0.859 | 0.539 | 0.680 |
@@ -68,7 +70,7 @@ differences between our versions lie inside them.
 ## 4. Findings
 
 - Our detectors beat every published method on simulated markets. They do not beat the plain
-  spread screen, or the variance and isolation-forest screens, on the three real datasets.
+  CV screen, or the variance and isolation-forest screens, on the three real datasets.
 - Four explanations were tested and none fixed it: too few bidders per tender in training, window
   length, missing auction rules, and window-level scoring.
 - That points at the remaining gap: simulated cartels differ from the real ones in some way the
