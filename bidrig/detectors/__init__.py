@@ -10,7 +10,7 @@ One module per detector family, all depending only on ``base`` (interface and re
   stat_auc       variant: validation-tuned logistic regression
   rl_screens     variant: screen-subset selection by a bandit
   published_methods  re-implemented published ideas (``pub:*``) for the literature comparison
-  ensembles      variant: each detector fused with the variance screen (``ens:*``)
+  ensembles      variants: each detector fused with the variance screen (``ens:*``); ``cv_hybrid``
 
 Use ``make(name)`` to build a detector; every detector has ``fit(X, y)`` and ``score(X)``.
 """

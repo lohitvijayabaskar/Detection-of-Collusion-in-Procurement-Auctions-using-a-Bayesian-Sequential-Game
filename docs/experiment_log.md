@@ -524,3 +524,46 @@ results/locked_4_rl_screens.{json,md}.
   rules in the simulator makes detectors much better on simulated Italy/Japan markets (guard) but
   does not transfer to the real tenders; the simulated markets still differ from the real ones in
   ways the label-free statistics did not capture. Not adopted for Italy/Japan.
+
+## IMP-5: `cv_hybrid`, a fifth variant that adds a known bid-spread screen (pre-registered 2026-11-03)
+
+- Request: approved by the user ("sure go ahead") after a discussion of provenance and tuning.
+- What it is: `stat_auc` fused with the coefficient-of-variation screen (the literature screen
+  `pub:variance_screen`; per-tender CV on real tenders) by summing equal-weight standardised
+  scores. It is registered as `cv_hybrid` and equals `ens:stat_auc+cv` on simulated markets. The
+  write-up must credit the screen as a known method and report its contribution separately: the
+  screen alone, `stat_auc` alone, and the hybrid.
+- Provenance and selection: earlier real runs (run 1, LIT-2, LIT-3, IMP-1) already showed this
+  screen is the strongest single signal on Brazil and Japan, so the real labels have informed
+  the choice of adding it. The base detector `stat_auc` is chosen from simulated validation only
+  (IMP-1: best of the four fusions, macro LOMO AUC 0.808). Weights are equal and fixed; no value
+  is tuned. The real tenders are scored once.
+- Real scoring (per tender): detector part = the `stat_auc` window score (windows 30/step 5,
+  IMP-2 pooled fit, seeds 0-2) assigned to each tender as in LIT-3; screen part = minus the
+  tender's own CV (the sign is the one fitted on simulated tuning data, checked in the script),
+  tenders with fewer than three bids take the dataset median. Each part is standardised within
+  its dataset (label-free, transductive) and the two are summed.
+- Hypotheses: (H1, cost, disclosed whatever happens) the hybrid lowers simulated macro LOMO AUC
+  by roughly 0.05-0.08 versus `stat_auc` (dense and sparse validation, pooled fits, seeds 0-2);
+  this is a trade-off, so `cv_hybrid` is offered as an extra variant and does not replace the four.
+  (H2) the hybrid's real tender AUC is above `stat_auc` alone in all three countries. (H3) it is at
+  least as good as the screen alone minus 0.02 in all three countries. (H4, stated, not claimed in
+  advance) it is above the best simple screen in each country (Brazil 0.897, Italy 0.620,
+  Japan 0.732 in LIT-3). All outcomes reported.
+- IMP-5 results. Simulated cost (`results/cv_hybrid_sim.json`, pooled fits, seeds 0-2, macro LOMO
+  AUC stat_auc -> cv_hybrid): dense 0.859 -> 0.795 (-0.063; worst scheme 0.633 -> 0.558), sparse
+  0.843 -> 0.820 (-0.024); highest honest-set false alarms 0.12 -> 0.16 and 0.04 -> 0.06. H1
+  holds as expected: the hybrid costs simulated accuracy.
+  Real tender AUC (`results/cv_hybrid_real.json`, mean of seeds 0-2; bootstrap CIs and paired
+  differences from seed 0). Brazil: stat_auc 0.277, screen alone 0.894, cv_hybrid 0.617. Italy:
+  0.618, 0.630, 0.626. Japan: 0.570, 0.739, 0.680. Paired (seed 0) hybrid - stat_auc: Brazil
+  +0.299 [0.182, 0.401], Italy +0.028 [-0.142, 0.242], Japan +0.118 [0.066, 0.167]; hybrid -
+  screen: Brazil -0.297 [-0.368, -0.040], Italy +0.002 [-0.001, 0.005], Japan -0.072 [-0.142,
+  -0.010].
+  H2 holds (hybrid above stat_auc in all three, significantly in Brazil and Japan). H3 fails in
+  Brazil and Japan (hybrid is significantly below the screen alone). H4 fails: the hybrid is below
+  the best simple screen in Brazil and Japan; in Italy it equals it (0.626 vs 0.620-0.630).
+  Finding: the screen alone, with a fixed sign and no training on real data, scores 0.894 / 0.630 /
+  0.739 and beats every simulator-trained detector; adding `stat_auc` to it makes real accuracy
+  worse in Brazil and Japan. The screen is a known literature method, so its scores are not
+  evidence for our detectors.
