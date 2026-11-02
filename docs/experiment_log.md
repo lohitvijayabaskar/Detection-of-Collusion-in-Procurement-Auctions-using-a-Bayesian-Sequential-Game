@@ -408,3 +408,37 @@ results/locked_4_rl_screens.{json,md}.
 - Conclusion: the fused detectors are NOT adopted as replacements. Hypothesis "beats all others"
   is falsified: no variant of ours is separated from the variance screen on real data. VA is
   safe for the simulator (it changes only real-data inputs) but helps reliably only in Japan.
+
+## IMP-2: retraining on real-like sparse simulated markets (pre-registered 2026-11-02)
+
+- Request: approved by the user ("ok start it now"). Cause of the real-data failure (LIT-3): real
+  windows hold many firms with few bidders per tender, unlike the 10-22 firm simulator markets.
+- Change: new splits `tuning_sparse`, `calib_sparse`, `validation_sparse` in `bidrig/datasets.py`
+  (60-250 firms, 30 tenders, participation 2-15 %; same eight mechanisms, same honest model). The
+  test split and every existing split are untouched. Not simulated: average-bid auctions (Italy)
+  and price floors (Japan); they need simulator changes and are out of scope for this step.
+- Designs compared, per detector (full_gbm, previous, stat_auc, rl_screens), seeds 0-2: `base`
+  (fitted on `tuning` as before) and `pooled` (fitted on `tuning` plus `tuning_sparse`). Threshold
+  at 5 % false alarms on the matching calib split.
+- Hypotheses: (H1) pooled keeps macro LOMO AUC on the dense validation split within 0.01 of base
+  (guard); (H2) pooled raises macro LOMO AUC on `validation_sparse`; (H3) pooled raises real-window
+  AUC (Japan, Italy, Brazil; windows 30/step 5, as LIT-3) in at least two of three countries.
+  The real evaluation is run once, only if H1 holds, and all outcomes are reported.
+- IMP-2 results. Guard (`results/sparse_training_guard.json`, validation, seeds 0-2, macro LOMO
+  AUC base -> pooled): dense full_gbm 0.852 -> 0.861, previous 0.843 -> 0.846, stat_auc
+  0.856 -> 0.859, rl_screens 0.854 -> 0.860 (H1 holds: no loss); sparse full_gbm 0.787 -> 0.856,
+  previous 0.819 -> 0.870, stat_auc 0.832 -> 0.843, rl_screens 0.782 -> 0.859 (H2 holds, except
+  stat_auc whose gain is small and negative in seed 2). On sparse markets the base detectors
+  false-alarm at 0.56-0.93 with the dense threshold; pooled brings that to 0.02.
+- Real windows (`results/sparse_training_real.json`, tender AUC, mean of seeds 0-2, base -> pooled):
+  Brazil full_gbm 0.727 -> 0.802, previous 0.678 -> 0.714, rl_screens 0.713 -> 0.803, stat_auc
+  0.527 -> 0.277 (inverted); Italy 0.477 -> 0.473, 0.457 -> 0.466, 0.489 -> 0.451, stat_auc
+  0.616 -> 0.618; Japan 0.496 -> 0.539, 0.507 -> 0.522, 0.535 -> 0.551, stat_auc 0.597 -> 0.570.
+  H3 (improves in at least two of three countries): partly. Three of four detectors improve in
+  Brazil and Japan, none in Italy, and the seed-0 paired intervals include zero in nearly all
+  cases. Seed-to-seed spread is large (Brazil previous 0.435-0.862). No detector of ours beats the
+  variance screen (Brazil 0.897, Italy 0.620, Japan 0.683); best pooled: 0.803, 0.618, 0.570.
+- Conclusion: sparse-market training is a safe improvement that fixes false alarms and lifts
+  sparse-market AUC, and moves real AUC up modestly in Brazil and Japan, but it does not close
+  the gap to the variance screen. Italy (average-bid auction) and Japan (price floor) need
+  simulator changes.

@@ -4,6 +4,8 @@ Splits (each generated from its own seed stream, so no market appears in two spl
   tuning      fit models. In-distribution specs, honest + all in-scope mechanisms.
   calib       honest markets from the tuning spec only; used to set the 5 % alarm threshold.
   validation  choose designs. In-distribution sets plus moderately shifted sizes/spreads.
+  tuning_sparse / calib_sparse / validation_sparse   the same roles for real-like sparse markets
+              (60-250 firms, 30 tenders, 2-15 % participation); no test counterpart exists.
   test        locked. In-distribution, unseen sizes (6-7, 25-30), unseen spreads, and
               honest stress sets (high markup, strong capacity effects, noisy estimates),
               plus the uniform-markup negative control.
@@ -35,6 +37,8 @@ VAL_SIZES = ((8, 9), (23, 24))
 VAL_SPREADS = ((0.04, 0.06), (0.18, 0.22))
 TEST_SIZES = ((6, 7), (25, 30))
 TEST_SPREADS = ((0.02, 0.04), (0.22, 0.30))
+# Real-like markets (IMP-2): many firms, few bidders per tender, 30 tenders (the real window).
+SPARSE = MarketSpec(n_firms=((60, 250),), n_tenders=((30, 30),), participation=((0.02, 0.15),))
 
 
 @dataclass(frozen=True)
@@ -84,6 +88,16 @@ def split_sets(split: str, scale: float = 1.0) -> list[SetSpec]:
         honest += [SetSpec(f"honest@{k}", "honest", v, c(100)) for k, v in stress.items()]
         control = [SetSpec("uniform_markup@in", "uniform_markup", BASE, c(100))]
         return honest + _mech_sets(conds, c(40)) + control
+    if split == "tuning_sparse":
+        return [SetSpec("honest@sparse", "honest", SPARSE, c(200))] + _mech_sets(
+            {"sparse": SPARSE}, c(25)
+        )
+    if split == "calib_sparse":
+        return [SetSpec("honest@sparse", "honest", SPARSE, c(100))]
+    if split == "validation_sparse":
+        return [SetSpec("honest@sparse", "honest", SPARSE, c(100))] + _mech_sets(
+            {"sparse": SPARSE}, c(10)
+        )
     raise ValueError(split)
 
 
