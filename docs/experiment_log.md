@@ -442,3 +442,85 @@ results/locked_4_rl_screens.{json,md}.
   sparse-market AUC, and moves real AUC up modestly in Brazil and Japan, but it does not close
   the gap to the variance screen. Italy (average-bid auction) and Japan (price floor) need
   simulator changes.
+
+## IMP-3: shorter scoring windows on the real tenders (pre-registered 2026-11-02)
+
+- Request: the user asked to improve our four detectors under the LIT-3 real-window table.
+- Suspected cause (not yet tested): a 30-tender window mixes collusive and honest tenders, but the
+  labels are per tender, so a window score blurs the label. Shorter windows should reduce that.
+- Change: scoring windows only. Window 20 tenders, step 2 (20 is the smallest market size the dense
+  simulator draws, so no feature leaves its training range). No detector, split or feature changes;
+  ours use the IMP-2 `pooled` fits (guard already passed). One window size is fixed in advance: no
+  size is chosen by looking at real labels. Published methods are re-scored the same way (fit on
+  tuning seed 0) so the comparison stays like for like.
+- Hypotheses: (H1) pooled AUC at window 20 is above window 30 (IMP-2 pooled, mean of seeds 0-2) for
+  at least two of three countries, for at least three of four detectors. (H2) the ranking against
+  the variance screen is reported whatever happens. Run once; all outcomes reported. Test split
+  untouched; no real label is used for fitting.
+- IMP-3 results (`results/window_scaling_20.json`, window 20/step 2, tender AUC, mean of seeds 0-2,
+  pooled fits; window 30 from IMP-2 in brackets). Brazil: full_gbm 0.780 [0.802], previous 0.750
+  [0.714], stat_auc 0.400 [0.277], rl_screens 0.761 [0.803]. Italy: 0.509 [0.473], 0.483 [0.466],
+  0.594 [0.618], 0.488 [0.451]. Japan: 0.513 [0.539], 0.496 [0.522], 0.574 [0.570], 0.520 [0.551].
+  H1 (at least three of four detectors better in at least two countries) fails: only `previous`
+  (Brazil, Italy) and `stat_auc` (Brazil, Japan) rise in two countries; changes are small and
+  mixed, well inside the seed spread. False-alarm rates stay 0.8-1.0 for full_gbm, previous and
+  rl_screens. Variance screen again leads (0.883 / 0.638 / 0.692); isolation forest leads Japan
+  (0.737). Conclusion: shorter windows do not fix the real-data gap, so label blur is not the main
+  cause. Window 20 is not adopted.
+
+## IMP-4: Italy-style and Japan-style auction rules in the simulator (pre-registered 2026-11-02)
+
+- Request: approved by the user ("Yes, build it") after docs/simulator_auction_rules_design.md.
+  Run size approved by the user: half-size new splits (scale 0.5), seeds 0-1 (about 1.6 h; a
+  10 % build took 269 s for Italy and 87 s for Japan, so full size would have been about 4.8 h).
+- Change: `MarketSpec.rule` (`first_price` default, `average_bid`, `price_floor`), `floor_ratio`,
+  `cost_level` in `bidrig/simulator.py`; `ITALY` and `JAPAN` specs and splits `tuning_/calib_/
+  validation_` + `italy`/`japan` in `bidrig/datasets.py`. Default options draw nothing, so every
+  existing market is unchanged (`tests/test_golden.py` passes; `tests/test_auction_rules.py` new).
+  Winner-based features are still computed as "lowest bid wins" for every rule: they are applied
+  identically to simulated and real data, so detectors learn what honest and collusive markets
+  look like under that feature definition. The eight collusion mechanisms are unchanged.
+- Label-free calibration (`scripts/calibrate_rule_specs.py`; no collusion label read). Real
+  (30-tender windows) vs simulated honest, 10th/50th/90th percentile. Italy bidders per tender
+  35/70/100 vs 50/75/105; bid/estimate 0.78/0.83/0.90 vs 0.77/0.84/0.93; bid CV 0.012/0.044/0.072
+  vs 0.034/0.043/0.052. Japan bidders 10/12/17 vs 8/12/18; bid/estimate 0.81/0.94/0.95 vs
+  0.94/0.95/0.97; bid CV 0.003/0.007/0.068 vs 0.005/0.006/0.031. Known mismatches: Japan has no
+  tenders with bid/estimate below 0.93 (real 10th percentile 0.81), Japan firms per window
+  116-169 vs real 248-365 (the per-firm minimum participation of 0.05 forces fewer firms to
+  reach 12 bidders), and real Italy bid CV is wider at both ends.
+- Designs per detector (full_gbm, previous, stat_auc, rl_screens), seeds 0-1: `pooled` (IMP-2:
+  tuning + tuning_sparse) vs `rules` (that plus tuning_italy + tuning_japan at scale 0.5).
+  Thresholds at 5 % false alarms on the matching pooled calib splits.
+- Hypotheses: (H1, guard) `rules` keeps dense macro LOMO AUC within 0.01 of `pooled` and the
+  highest false-alarm rate on any honest set (dense, sparse, Italy, Japan) at or below 0.10;
+  (H2) `rules` raises macro LOMO AUC on validation_italy and validation_japan; (H3) tender AUC on
+  real windows (30/step 5, as LIT-3) rises in Italy and in Japan for at least three of four
+  detectors; (H4, not expected) any of our detectors beats the variance screen / isolation
+  forest in Italy or Japan. The real stage runs once, only if H1 holds; all outcomes reported.
+  Test split untouched; no real label used for fitting or for choosing the specs.
+- IMP-4 guard results (`results/rule_training_guard.json`, validation, seeds 0-1, macro LOMO AUC
+  pooled -> rules; highest false-alarm rate over honest sets pooled -> rules). Dense: full_gbm
+  0.860 -> 0.858 (FA 0.09 -> 0.13), previous 0.847 -> 0.846 (0.13 -> 0.15), stat_auc 0.862 ->
+  0.856 (0.12 -> 0.09), rl_screens 0.857 -> 0.860 (0.11 -> 0.16). Sparse: +0.012, +0.001, +0.004,
+  +0.013. Italy-style: 0.755 -> 0.929, 0.773 -> 0.950, 0.661 -> 0.857, 0.751 -> 0.936 (FA at most
+  0.06 -> 0.00). Japan-style: 0.650 -> 0.797, 0.660 -> 0.782, 0.683 -> 0.793, 0.671 -> 0.805 (FA
+  0.48-0.74 -> 0.02-0.06).
+  H1: dense AUC loss is within 0.01 for all four (largest -0.006), but the highest honest-set
+  false-alarm rate is above 0.10 for full_gbm, previous and rl_screens (0.13, 0.15, 0.16); the
+  pooled baselines were already above it for previous (0.13) and rl_screens (0.11). Strictly,
+  H1 fails on its false-alarm part. H2 holds. The real stage has not been run; it waits for the
+  user's decision.
+- User approved running the real stage despite the false-alarm part of H1 (2026-11-03).
+- IMP-4 real results (`results/rule_training_real.json`, tender AUC, windows 30/step 5, mean of
+  seeds 0-1, pooled -> rules). Brazil: full_gbm 0.790 -> 0.813, previous 0.689 -> 0.796, stat_auc
+  0.275 -> 0.627, rl_screens 0.797 -> 0.843. Italy: 0.471 -> 0.425, 0.469 -> 0.400, 0.614 ->
+  0.601, 0.465 -> 0.390. Japan: 0.541 -> 0.505, 0.528 -> 0.472, 0.562 -> 0.615, 0.549 -> 0.513.
+  Seed-0 paired differences mostly include zero; only Japan stat_auc (+0.047 [0.016, 0.083]) is
+  significantly up and Japan rl_screens (-0.104 [-0.176, -0.005]) significantly down. False
+  alarms at the matching threshold stay at 1.00 in Italy and Japan.
+  H3 fails: Italy fell for all four detectors and Japan fell for three of four. H4 fails: no
+  detector beats the variance screen (Italy 0.620) or isolation forest (Japan 0.732). Brazil
+  (not a target of this change) rose for all four. Conclusion: matching the Italy/Japan auction
+  rules in the simulator makes detectors much better on simulated Italy/Japan markets (guard) but
+  does not transfer to the real tenders; the simulated markets still differ from the real ones in
+  ways the label-free statistics did not capture. Not adopted for Italy/Japan.

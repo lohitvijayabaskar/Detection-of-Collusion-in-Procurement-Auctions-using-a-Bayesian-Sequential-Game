@@ -7,6 +7,12 @@ The buyer publishes a noisy engineering estimate per tender, built from the proj
 only, never from realised costs. Honest firms bid cost times a uniform market markup
 (0-25 % by default) plus small firm-specific markups and competition shading.
 
+Auction rules (``MarketSpec.rule``): ``first_price`` (default; the lowest bid wins), ``average_bid``
+(Italy-style: the winner is the bid closest below the mean of the bids left after trimming the top
+and bottom 10 %) and ``price_floor`` (Japan-style: bids below a floor set as a share of the
+estimate are lifted to just above it). With the default rule and cost level, the random stream and
+every generated market are identical to the version without these options.
+
 All randomness comes from the ``rng`` argument; nothing uses the global ``random`` module.
 """
 
@@ -19,6 +25,9 @@ import numpy as np
 Intervals = tuple[tuple[float, float], ...]
 
 MIN_BIDDERS = 3
+RULES = ("first_price", "average_bid", "price_floor")
+TRIM_SHARE = 0.10  # share of bids cut at each end before the average-bid mean
+FLOOR_LIFT = 0.02  # firms bid at the floor times (1 + U(0, FLOOR_LIFT))
 
 
 def draw_from(intervals: Intervals, rng: np.random.Generator, integer: bool = False) -> float:
@@ -52,6 +61,9 @@ class MarketSpec:
     capacity: Intervals = ((0.0, 0.15),)  # cost increase per unit of backlog
     participation: Intervals = ((0.4, 0.9),)
     specialization: Intervals = ((0.0, 0.15),)  # sd of firm x tender-type cost offsets
+    rule: str = "first_price"  # one of RULES
+    floor_ratio: Intervals = ((0.9, 0.95),)  # price_floor only: floor / estimate
+    cost_level: Intervals = ((1.0, 1.0),)  # multiplier on all costs; (1, 1) draws nothing
 
     def with_(self, **kwargs) -> "MarketSpec":
         return replace(self, **kwargs)
@@ -73,10 +85,15 @@ class MarketConfig:
     backlog_decay: float
     shading: float
     bid_noise: float
+    rule: str = "first_price"
+    floor_ratio: float = 0.0
+    cost_level: float = 1.0
 
 
 def sample_config(spec: MarketSpec, rng: np.random.Generator) -> MarketConfig:
-    return MarketConfig(
+    if spec.rule not in RULES:
+        raise ValueError(f"unknown auction rule {spec.rule!r}")
+    cfg = MarketConfig(
         n_firms=int(draw_from(spec.n_firms, rng, integer=True)),
         n_tenders=int(draw_from(spec.n_tenders, rng, integer=True)),
         cost_spread=draw_from(spec.cost_spread, rng),
@@ -92,6 +109,13 @@ def sample_config(spec: MarketSpec, rng: np.random.Generator) -> MarketConfig:
         shading=float(rng.uniform(0.0, 0.10)),
         bid_noise=float(rng.uniform(0.0, 0.02)),
     )
+    # New options draw after every original draw, and only when switched on.
+    extra: dict = {"rule": spec.rule}
+    if spec.rule == "price_floor":
+        extra["floor_ratio"] = draw_from(spec.floor_ratio, rng)
+    if spec.cost_level != MarketSpec.cost_level:
+        extra["cost_level"] = draw_from(spec.cost_level, rng)
+    return replace(cfg, **extra)
 
 
 @dataclass
@@ -106,6 +130,7 @@ class Market:
     active: np.ndarray  # (T,) bool: cartel behaviour applied in this tender
     config: MarketConfig
     params: dict = field(default_factory=dict)
+    winners: np.ndarray | None = None  # (T,) index of the awarded firm under the market's rule
 
 
 @dataclass
@@ -124,6 +149,24 @@ class TenderContext:
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:
     return 1.0 / (1.0 + np.exp(-x))
+
+
+def average_bid_winner(bids: np.ndarray) -> int:
+    """Italy-style award: the bid closest below the mean of the trimmed bids."""
+    firms = np.flatnonzero(~np.isnan(bids))
+    order = firms[np.argsort(bids[firms], kind="stable")]
+    cut = int(np.ceil(TRIM_SHARE * len(order))) if len(order) >= 5 else 0
+    kept = order[cut : len(order) - cut]
+    mean = float(bids[kept].mean())
+    below = kept[bids[kept] <= mean]
+    return int(below[np.argmax(bids[below])])
+
+
+def apply_floor(bids: np.ndarray, floor: float, rng: np.random.Generator) -> np.ndarray:
+    """Japan-style: bids under the floor are lifted to just above it."""
+    lifted = floor * (1.0 + rng.uniform(0.0, FLOOR_LIFT, len(bids)))
+    with np.errstate(invalid="ignore"):
+        return np.where(bids < lifted, lifted, bids)
 
 
 def simulate_market(
@@ -150,6 +193,7 @@ def simulate_market(
     bids_all = np.full((n_t, n), np.nan)
     active = np.zeros(n_t, dtype=bool)
     backlog = np.zeros(n)
+    winners = np.zeros(n_t, dtype=int)
     spec_scale = cfg.specialization if cfg.specialization > 0 else 1.0
     for t in range(n_t):
         z = offsets[:, types[t]] / spec_scale
@@ -164,14 +208,18 @@ def simulate_market(
             * eff
             * np.exp(offsets[:, types[t]] + rng.normal(0.0, cfg.idio_sd, n))
             * (1.0 + cfg.capacity * backlog)
+            * cfg.cost_level
         )
         noise = np.exp(rng.normal(0.0, cfg.bid_noise, n))
         honest = cost * (1.0 + firm_markup + cfg.shading / part.sum()) * noise
         bids = np.where(part, honest, np.nan)
         ctx = TenderContext(t, n_t, float(estimate[t]), cost, honest, part.copy(), bids, rng)
         bids, active[t] = mechanism.apply(ctx, cfg, params, state)
+        if cfg.rule == "price_floor":
+            bids = apply_floor(bids, cfg.floor_ratio * float(estimate[t]), rng)
         bids_all[t] = bids
-        winner = int(np.nanargmin(bids))
+        winner = average_bid_winner(bids) if cfg.rule == "average_bid" else int(np.nanargmin(bids))
+        winners[t] = winner
         backlog *= cfg.backlog_decay
         backlog[winner] += 1.0
 
@@ -184,4 +232,5 @@ def simulate_market(
         active=active,
         config=cfg,
         params=params,
+        winners=winners,
     )

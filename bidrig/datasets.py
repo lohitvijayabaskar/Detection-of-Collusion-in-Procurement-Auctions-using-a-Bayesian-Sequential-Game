@@ -6,6 +6,9 @@ Splits (each generated from its own seed stream, so no market appears in two spl
   validation  choose designs. In-distribution sets plus moderately shifted sizes/spreads.
   tuning_sparse / calib_sparse / validation_sparse   the same roles for real-like sparse markets
               (60-250 firms, 30 tenders, 2-15 % participation); no test counterpart exists.
+  tuning_italy / calib_italy / validation_italy, and the same with ``_japan`` (IMP-4): the same
+              roles for Italy-style (average-bid award) and Japan-style (price floor) markets;
+              no test counterpart exists.
   test        locked. In-distribution, unseen sizes (6-7, 25-30), unseen spreads, and
               honest stress sets (high markup, strong capacity effects, noisy estimates),
               plus the uniform-markup negative control.
@@ -39,6 +42,32 @@ TEST_SIZES = ((6, 7), (25, 30))
 TEST_SPREADS = ((0.02, 0.04), (0.22, 0.30))
 # Real-like markets (IMP-2): many firms, few bidders per tender, 30 tenders (the real window).
 SPARSE = MarketSpec(n_firms=((60, 250),), n_tenders=((30, 30),), participation=((0.02, 0.15),))
+# Italy-style (average-bid award) and Japan-style (price floor) markets (IMP-4). Parameters are
+# set from label-free statistics of the real tenders (scripts/calibrate_rule_specs.py).
+ITALY = SPARSE.with_(
+    rule="average_bid",
+    n_firms=((200, 370),),
+    participation=((0.15, 0.35),),
+    cost_spread=((0.02, 0.04),),
+    idio_sd=((0.01, 0.03),),
+    specialization=((0.0, 0.03),),
+    estimate_noise=((0.04, 0.08),),
+    markup=((0.0, 0.05),),
+    cost_level=((0.75, 0.88),),
+)
+JAPAN = SPARSE.with_(
+    rule="price_floor",
+    n_firms=((100, 180),),
+    participation=((0.02, 0.05),),
+    cost_spread=((0.02, 0.05),),
+    idio_sd=((0.01, 0.03),),
+    specialization=((0.0, 0.03),),
+    estimate_noise=((0.02, 0.06),),
+    markup=((0.0, 0.10),),
+    floor_ratio=((0.93, 0.945),),
+    cost_level=((0.65, 0.95),),
+)
+RULE_SPECS = {"italy": ITALY, "japan": JAPAN}
 
 
 @dataclass(frozen=True)
@@ -98,6 +127,20 @@ def split_sets(split: str, scale: float = 1.0) -> list[SetSpec]:
         return [SetSpec("honest@sparse", "honest", SPARSE, c(100))] + _mech_sets(
             {"sparse": SPARSE}, c(10)
         )
+    for rule_name, rule_spec in RULE_SPECS.items():
+        role = split.removesuffix(f"_{rule_name}")
+        if role == split:
+            continue
+        if role == "tuning":
+            return [SetSpec(f"honest@{rule_name}", "honest", rule_spec, c(200))] + _mech_sets(
+                {rule_name: rule_spec}, c(25)
+            )
+        if role == "calib":
+            return [SetSpec(f"honest@{rule_name}", "honest", rule_spec, c(100))]
+        if role == "validation":
+            return [SetSpec(f"honest@{rule_name}", "honest", rule_spec, c(100))] + _mech_sets(
+                {rule_name: rule_spec}, c(10)
+            )
     raise ValueError(split)
 
 
