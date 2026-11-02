@@ -350,3 +350,25 @@ results/locked_4_rl_screens.{json,md}.
   chance). The mixture cluster flags almost nothing at the 5 % threshold (TPR 0-2 %).
 - Caveats: one case study per country; Italy is an average-bid auction; the three-fold design has
   no locked test split. Our own simulator detectors were not run on the real data.
+
+## LIT-3: simulator-trained detectors on the real tenders, windowed markets (2026-11-02)
+
+- Design (set by me after the user said to run every detector, not leave n/a): all 13 detectors
+  fitted on the simulated tuning split (seed 0, fold `all`), threshold at 5 % false alarms on
+  simulated calib; real data cut into sliding windows of 30 consecutive tenders (step 5, all firms
+  in the window), market features computed, each tender takes the nearest window's score;
+  tender-level metrics and block bootstrap as in real run 1. Script
+  `scripts/run_real_market_scoring.py`, results `results/real_market_scoring_1.{md,json}`.
+  A per-tender market from the tender's own bidders was tried first and rejected: Japan's and
+  Brazil's firms bid too rarely (median 2-4 usable tenders in 60-120).
+- Result: the four simulator detectors do not transfer. AUC Brazil / Italy / Japan: previous
+  0.738 / 0.414 / 0.565, rl_screens 0.707 / 0.432 / 0.483, full_gbm 0.691 / 0.476 / 0.448,
+  stat_auc 0.635 / 0.596 / 0.559. Their 5 % thresholds, set on simulated markets, flag every
+  window (false-alarm rate about 1.0). Best AUC per country: variance screen 0.897 (Brazil) and
+  0.620 (Italy), isolation forest 0.732 (Japan). Detectors with AUC exactly 0.500
+  (mixture cluster, randomisation groups in some countries) return constant scores on these
+  windows.
+- Caveats: real windows hold hundreds of firms against 10-22 in the simulator (20 %, 9 %, 30 %
+  of feature cells missing for Brazil, Italy, Japan); Brazil has only 15 windows, so its
+  intervals are unreliable (several points lie at the edge of their CI); the window size
+  (30) and step (5) were not tuned; one simulator seed.
