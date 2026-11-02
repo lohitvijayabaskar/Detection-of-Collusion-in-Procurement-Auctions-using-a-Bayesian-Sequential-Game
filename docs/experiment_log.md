@@ -403,8 +403,8 @@ results/locked_4_rl_screens.{json,md}.
 - Simulated guard (`results/literature_comparison_imp1_val.md`, validation, seeds 0-9): FAILED for
   every fusion. Macro LOMO AUC: stat_auc+cv 0.808, rl_screens+cv 0.794, full_gbm+cv 0.793,
   previous+cv 0.783 against full_gbm 0.862 (paired difference -0.053 to -0.079, intervals below
-  zero; limit was -0.01). Highest false-alarm rate also exceeds 0.10 for previous+cv (0.098 is
-  under; none above), but the AUC loss alone fails the guard.
+  zero; limit was -0.01). Highest false-alarm rates (0.082-0.098) stay under 0.10, so the
+  false-alarm part of the guard passes; the AUC loss alone fails it.
 - Conclusion: the fused detectors are NOT adopted as replacements. Hypothesis "beats all others"
   is falsified: no variant of ours is separated from the variance screen on real data. VA is
   safe for the simulator (it changes only real-data inputs) but helps reliably only in Japan.
