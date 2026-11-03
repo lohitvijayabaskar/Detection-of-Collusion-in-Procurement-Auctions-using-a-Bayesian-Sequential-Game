@@ -1,0 +1,123 @@
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from bidrig.features import TABLE_FEATURES
+from demo.backend import app as app_module
+from demo.backend import service
+
+
+@pytest.fixture(scope="module")
+def store():
+    """Detectors fitted on a small synthetic table, so the tests need no cached features."""
+    rng = np.random.default_rng(11)
+    n = 300
+    X = rng.normal(size=(n, len(TABLE_FEATURES)))
+    y = (np.arange(n) % 4 == 0).astype(int)
+    X[y == 1, TABLE_FEATURES.index("lit_cv_mean")] -= 1.5
+    calib = rng.normal(size=(120, len(TABLE_FEATURES)))
+    return service.ModelStore.fit(X, y, calib)
+
+
+@pytest.fixture()
+def client(store, monkeypatch):
+    monkeypatch.setattr(service, "get_store", lambda refit=False: store)
+    return TestClient(app_module.app)
+
+
+def test_health_and_meta(client):
+    assert client.get("/api/health").json() == {"status": "ok"}
+    meta = client.get("/api/meta").json()
+    names = {m["name"] for m in meta["mechanisms"]}
+    assert {"honest", "rotation", "cover_bidding", "bid_suppression", "uniform_markup"} <= names
+    assert any(d["name"] == "full_gbm" and d["ours"] for d in meta["detectors"])
+    assert any(d["name"].startswith("pub:") and d["credited"] for d in meta["detectors"])
+    assert meta["real_scoreboard_enabled"] is False
+
+
+def test_simulate_is_deterministic_and_well_formed(client):
+    body = {"mechanism": "rotation", "n_firms": 10, "n_tenders": 25, "seed": 3}
+    a, b = (
+        client.post("/api/simulate", json=body).json(),
+        client.post("/api/simulate", json=body).json(),
+    )
+    assert a == b
+    assert len(a["bids"]) == 25 and len(a["bids"][0]) == 10 and len(a["estimate"]) == 25
+    assert a["truth"]["collusive"] and len(a["truth"]["members"]) >= 2
+    assert all(w is not None and a["bids"][t][w] is not None for t, w in enumerate(a["winners"]))
+    other = client.post("/api/simulate", json={**body, "seed": 4}).json()
+    assert other["bids"] != a["bids"]
+
+
+def test_honest_market_has_no_cartel(client):
+    r = client.post("/api/simulate", json={"mechanism": "honest", "seed": 1}).json()
+    assert not r["truth"]["collusive"] and r["truth"]["members"] == []
+
+
+def test_cartel_size_and_cover_overrides_apply(client):
+    r = client.post(
+        "/api/simulate",
+        json={
+            "mechanism": "cover_bidding",
+            "n_firms": 14,
+            "n_tenders": 30,
+            "seed": 2,
+            "cartel_size": 5,
+            "cover": {"infl_lo": 0.2, "infl_hi": 0.3},
+        },
+    ).json()
+    assert len(r["truth"]["members"]) == 5
+    assert r["truth"]["parameters"]["infl_lo"] == pytest.approx(0.2)
+    assert r["truth"]["parameters"]["infl_hi"] == pytest.approx(0.3)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"mechanism": "nope"},
+        {"mechanism": "rotation", "n_firms": 5},
+        {"mechanism": "rotation", "n_tenders": 61},
+        {"mechanism": "rotation", "n_firms": 8, "cartel_size": 9},
+        {"mechanism": "rotation", "cover": {"bogus": 0.1}},
+    ],
+)
+def test_bad_simulation_requests_are_rejected(client, body):
+    assert client.post("/api/simulate", json=body).status_code == 422
+
+
+def test_score_returns_every_detector_and_checkpoints(client, store):
+    market = client.post(
+        "/api/simulate",
+        json={"mechanism": "price_fixing", "n_firms": 10, "n_tenders": 25, "seed": 5},
+    ).json()
+    r = client.post(
+        "/api/score", json={"bids": market["bids"], "estimate": market["estimate"], "seed": 5}
+    ).json()
+    assert set(r["final"]) == set(service.DESIGNS)
+    one = r["final"]["full_gbm"]
+    assert set(one) == {"score", "threshold", "alarm"} and isinstance(one["alarm"], bool)
+    assert len(r["tender_cv_score"]) == 25
+    assert [c["tenders"] for c in r["checkpoints"]] == [10, 15, 20]
+    again = client.post(
+        "/api/score", json={"bids": market["bids"], "estimate": market["estimate"], "seed": 5}
+    ).json()
+    assert again == r
+
+
+def test_score_rejects_bad_markets(client):
+    ok_bids = [[1.0] * 8 for _ in range(25)]
+    assert (
+        client.post("/api/score", json={"bids": ok_bids, "estimate": [1.0] * 24}).status_code == 422
+    )
+    assert (
+        client.post("/api/score", json={"bids": [[1.0] * 8] * 5, "estimate": [1.0] * 5}).status_code
+        == 422
+    )
+    bad = [row[:] for row in ok_bids]
+    bad[0][0] = -3.0
+    assert client.post("/api/score", json={"bids": bad, "estimate": [1.0] * 25}).status_code == 422
+
+
+def test_real_scoreboard_is_off_unless_enabled(client, monkeypatch):
+    monkeypatch.delenv("DEMO_SHOW_REAL", raising=False)
+    assert client.get("/api/scoreboard").json()["real"] is None

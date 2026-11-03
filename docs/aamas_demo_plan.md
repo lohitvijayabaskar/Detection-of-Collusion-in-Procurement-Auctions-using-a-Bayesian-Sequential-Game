@@ -20,6 +20,11 @@ checked with the track chairs (Reyhan Aydogan, Ferdinando Fioretto, addresses on
 Base rate: about 44 of 67 demo submissions were accepted in 2026 (roughly 66 %, approximate; source:
 the AAMAS 2026 welcome message). No estimate for 2027 exists.
 
+## Decisions so far
+
+- 2026-11-03: stack = FastAPI backend + React frontend (user's choice). Backend built and tested the same day
+  (`demo/`, see `demo/README.md`). Still open: scene 4 in or out; authors, affiliations and travel; student status.
+
 ## 2. The demo in one sentence
 
 An interactive testbed where a visitor sets up a procurement market, imposes a cartel scheme on the firms, and

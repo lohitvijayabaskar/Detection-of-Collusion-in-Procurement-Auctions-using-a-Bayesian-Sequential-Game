@@ -16,7 +16,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import json
-import re
 import shutil
 
 import matplotlib
@@ -27,12 +26,11 @@ import numpy as np
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
 from bidrig.cli import RESULTS, ROOT
+from bidrig.scoreboard import COUNTRIES, OURS, real_values, sim_macro
 
 OUT = ROOT / "report" / "figures"
 BLUE, ORANGE, AQUA, GRAY = "#2a78d6", "#eb6834", "#1baf7a", "#9a9893"
 INK, INK2, GRID = "#0b0b0b", "#52514e", "#e4e3df"
-COUNTRIES = ("brazil", "italy", "japan")
-OURS = ("full_gbm", "previous", "stat_auc", "rl_screens")
 plt.rcParams.update(
     {
         "font.size": 9,
@@ -55,23 +53,6 @@ plt.rcParams.update(
 
 def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
-def real_values():
-    """Tender AUC per (method, country) from the logged result files."""
-    scoring = load(RESULTS / "real" / "real_market_scoring_1.json")["results"]
-    sparse = load(RESULTS / "retraining" / "sparse_training_real.json")
-    cv = load(RESULTS / "real" / "cv_screen_baseline.json")
-    tender = load(RESULTS / "retraining" / "tender_detector_real.json")
-    vals = {}
-    for c in COUNTRIES:
-        vals[("CV screen (credited)", c)] = cv[c]["auc"]["point"]
-        for pub in ("variance_screen", "isolation_forest", "relative_distance", "ml_screens"):
-            vals[(f"pub:{pub}", c)] = scoring[c][f"pub:{pub}"]["auc"]["point"]
-        for d in OURS:
-            vals[(d, c)] = float(np.mean(sparse[c]["seed_auc"][f"{d}|pooled"]))
-        vals[("per-tender detector", c)] = tender[c]["tender_detector"]["auc"]["point"]
-    return vals
 
 
 def group_color(name):
@@ -136,19 +117,6 @@ def fig_real_methods(vals):
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(OUT / "fig9_real_methods.png")
     plt.close(fig)
-
-
-def sim_macro():
-    """Macro LOMO AUC from the logged literature comparison table."""
-    text = (RESULTS / "literature" / "literature_comparison_lit_cmp_v1.md").read_text(
-        encoding="utf-8"
-    )
-    out = {}
-    for line in text.splitlines():
-        m = re.match(r"\| ([\w:]+) \| ([0-9.]+) \[", line)
-        if m:
-            out[m.group(1)] = float(m.group(2))
-    return out
 
 
 def fig_sim_vs_real(vals):

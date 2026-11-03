@@ -49,12 +49,16 @@ bidrig/
   realdata.py       loader for the real bid data (windowing helpers)
   realeval.py       tender-level leave-one-dataset-out evaluation on the real data
   detectors/multi_detector.py  the 29 metric-group combinations (imported from the remote branch)
+  scoreboard.py     headline numbers read from the logged result files (report figures and demo)
   tender_screen.py  the published CV screen scored per tender (credited baseline, not our detector)
   realwin.py        sliding-window markets on the real tenders (cached window features)
   retrain.py        pooled retraining helpers: OURS, pool, macro LOMO and false-alarm guard checks
   cli.py            repo paths, results/<group> folders and seed parsing for scripts
   models.py         compatibility layer only (re-exports from detectors; no logic)
 ```
+
+`demo/` holds the interactive demo: `demo/backend/` (FastAPI: `service.py` simulation and scoring, `app.py`
+routes) and, once built, `demo/frontend/` (React). See `demo/README.md`.
 
 - Simulator: the estimate is project size times noise; it is drawn before any mechanism
   parameter, so it is identical for honest and collusive markets of the same seed.
