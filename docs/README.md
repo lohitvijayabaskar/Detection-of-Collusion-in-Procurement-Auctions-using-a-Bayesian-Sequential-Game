@@ -7,6 +7,7 @@
 | `results_summary.md` | Current simulated and real-data results, what was tried, and the limits to state |
 | `multi_detector_changes.md` | Guide to the multi-detector benchmark (29 metric combinations): design, results, how to run and test; imported from the remote branch (commits d8578ec, 671a289) |
 | `Metric_comparison_report.pdf` | Compiled report of the 29-metric-combination comparison (imported, not regenerated here) |
+| `aamas_demo_plan.md` | Plan for the AAMAS 2027 demonstration: call requirements, scenes, architecture, timeline, risks |
 | `paper_outline.md` | Outline of the workshop / benchmark paper |
 | `design/real_data_design.md` | The frozen design of the real-data (tender-level) evaluation |
 | `design/frozen_design_previous.md` | Frozen design of the `previous` variant (locked run 2) |
