@@ -5,6 +5,8 @@
 | `experiment_log.md` | Every run with its hypothesis, change, command, outcome and failures (newest at the end) |
 | `claims_table.md` | Candidate paper claims, each with its status and the evidence for it |
 | `results_summary.md` | Current simulated and real-data results, what was tried, and the limits to state |
+| `multi_detector_changes.md` | Guide to the multi-detector benchmark (29 metric combinations): design, results, how to run and test; imported from the remote branch (commits d8578ec, 671a289) |
+| `Metric_comparison_report.pdf` | Compiled report of the 29-metric-combination comparison (imported, not regenerated here) |
 | `paper_outline.md` | Outline of the workshop / benchmark paper |
 | `design/real_data_design.md` | The frozen design of the real-data (tender-level) evaluation |
 | `design/frozen_design_previous.md` | Frozen design of the `previous` variant (locked run 2) |
@@ -19,7 +21,7 @@ Result files live in `../results/<group>/` (benchmark, locked, literature, real,
 File locations changed on 2026-11-03 (no content changed). Older entries in `experiment_log.md`
 name the old paths: `results/<file>` is now `results/<group>/<file>` (validation, variant,
 stat_auc_selection and rl_screens_arms files in `benchmark/`; `locked_*` in `locked/`;
-`literature_comparison_*` in `literature/`; `real_*`, `window_scaling_*`, `cv_hybrid_*` in `real/`;
+`literature_comparison_*` in `literature/`; the multi-detector benchmark results in `multi_detector/`; `real_*`, `window_scaling_*`, `cv_hybrid_*` in `real/`;
 `sparse_training_*`, `rule_training_*`, `tender_detector_*` in `retraining/`), the four design
 files moved to `docs/design/`, and `scripts/<name>.py` is now `scripts/<group>/<name>.py`.
 The current report is the LaTeX source in `../report/` (build notes in `report/README.md`) and the online

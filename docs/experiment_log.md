@@ -630,3 +630,21 @@ results/locked_4_rl_screens.{json,md}.
   IMP-5 and IMP-6 reference. Its original literature source still has to be checked and cited.
 - Naming: earlier messages called this the "spread screen". The repository also has a different
   screen named `spread`; this entry is the CV screen.
+
+## IMP-8: multi-detector benchmark imported from the remote branch (2026-11-03)
+
+- Source: remote `version-4-detectors` commits d8578ec and 671a289 ("comparing 29 different metric
+  combinations", "... real data + report"), cloned and compared by file. These are not results
+  produced or re-run in this session; they are copied unchanged except where noted.
+- Added (nothing existing was overwritten): `bidrig/detectors/multi_detector.py`,
+  `tests/test_multi_detector.py`, `scripts/benchmark/run_multi_detector_benchmark.py` and
+  `scripts/real_data/run_real_multi_detector_benchmark.py` (headers and result folders adapted to the
+  current layout), `docs/multi_detector_changes.md` (was `changes.md`), `docs/Metric_comparison_report.pdf`,
+  and the result files under `results/multi_detector/`. The detector module is registered in
+  `bidrig/detectors/__init__.py`; the new tests (7) pass.
+- Not taken from the remote: its `.gitignore` (it would ignore `results/logs/` and `*.zip`), its
+  `bidrig/realdata.py` data-folder search, its `bidrig/models.py` re-exports, and the smoke-test file
+  `validation_smoke_test.*` (removed earlier as a smoke test). The two plan documents deleted earlier
+  also exist on the remote and were not restored.
+- Not independently checked: the benchmark numbers in `results/multi_detector/` were produced by the
+  remote session's runs and have not been rerun or verified here.

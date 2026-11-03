@@ -19,6 +19,7 @@ to `results/logs/`.
 | `run_variant_validation.py` | Score one detector variant against a reference (default `full_gbm`) on validation, with paired CIs | `results/benchmark/variant_<tag>.{json,md}` |
 | `select_stat_auc.py` | Choose the `stat_auc` configuration on validation (16 configurations) | `results/benchmark/stat_auc_selection_<tag>.{json,md}` |
 | `rl_screens_arms.py` | Diagnostic: which screen subset the bandit picks per seed (tuning split only) | `results/benchmark/rl_screens_arms_<tag>.{json,md}` |
+| `run_multi_detector_benchmark.py` | Simultaneously benchmark detectors over 29 metric-group combinations on the simulated protocol | `results/multi_detector/multi_detector_benchmark_<tag>.{json,md}` |
 | `run_locked_test.py` | LOCKED test run, once per frozen design; refuses a repeated design hash | `results/locked/locked_<n>_<design>.{json,md}`, `results/locked/locked_runs.jsonl` |
 
 ## literature/
@@ -35,6 +36,7 @@ to `results/logs/`.
 | `run_real_literature.py` | Unsupervised literature detectors on the same protocol (LIT-2) | `results/real/real_literature_<n>.{json,md}` |
 | `run_real_market_scoring.py` | All simulator-trained detectors on 30-tender windows (LIT-3) | `results/real/real_market_scoring_1.{json,md}` |
 | `run_real_variants.py` | Rank-mapping and screen-fusion variants on the windows (IMP-1) | `results/real/real_variants_1.{json,md}` |
+| `run_real_multi_detector_benchmark.py` | The 29 metric combinations on the real tenders, leave-one-dataset-out | `results/multi_detector/real_data_multi_detector_*` |
 | `run_cv_screen_baseline.py` | The credited CV-screen baseline on the three datasets (no fitting) (IMP-7) | `results/real/cv_screen_baseline.{json,md}` |
 | `run_window_scaling.py` | Shorter scoring windows (IMP-3) | `results/real/window_scaling_<W>.json` |
 
