@@ -23,7 +23,8 @@ the AAMAS 2026 welcome message). No estimate for 2027 exists.
 ## Decisions so far
 
 - 2026-11-03: stack = FastAPI backend + React frontend (user's choice). Backend built and tested the same day
-  (`demo/`, see `demo/README.md`). Still open: scene 4 in or out; authors, affiliations and travel; student status.
+  (`demo/`, see `demo/README.md`); frontend scenes 1, 2, 3 and 5 built and checked in a browser the same day.
+  Still open: scene 4 in or out; authors, affiliations and travel; student status.
 
 ## 2. The demo in one sentence
 

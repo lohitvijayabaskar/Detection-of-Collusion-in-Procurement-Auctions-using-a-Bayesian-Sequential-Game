@@ -7,7 +7,7 @@ Plan and timeline: `docs/aamas_demo_plan.md`. Stack chosen on 2026-11-03: FastAP
 | part | state |
 |---|---|
 | Backend (`demo/backend/`) | built and tested (`tests/test_demo_api.py`, 12 tests) |
-| Frontend (`demo/frontend/`) | not started (needs `npm install`, which downloads packages) |
+| Frontend (`demo/frontend/`) | built: React 18 + TypeScript + Vite + Recharts; type-checks, builds, and was run end to end against the backend in a browser (no automated frontend tests yet) |
 
 ## Run the backend
 
@@ -30,6 +30,26 @@ them in `demo/models/store.joblib` (about 14 s once, 3.4 MB; gitignored). The ca
 | `GET /api/scoreboard` | simulated macro AUC from `results/`; the real-tender table is returned only if `DEMO_SHOW_REAL=1` (off until the dataset licence is checked) |
 
 Measured on this machine: scoring one 30-tender market with its checkpoints takes about 1.3 to 1.6 s.
+
+## Run the frontend
+
+```bash
+cd demo/frontend
+npm install                  # once; about 80 MB in node_modules (gitignored)
+npm run dev                  # http://localhost:5173, proxies /api to the backend on port 8000
+npm run build                # type-check and build to demo/frontend/dist
+```
+
+After `npm run build`, `uvicorn demo.backend.app:app --port 8000` also serves the built app at
+`http://localhost:8000/`, so the demo runs from one process with no Node needed on the demo machine.
+
+Scenes built: run a market (tender-by-tender replay, reveal the cartel, detector scores and alarm
+timeline, per-tender CV screen), play the cartel (cartel size and cover-bid sliders, a run log and an
+evasion banner), scoreboard (simulated macro AUC from `results/`; real tenders opt-in), and about and
+limits. Scene 4 (be the regulator) is not built.
+
+Known issues: `npm audit` reports two issues in the dev-time tooling (esbuild and vite 5 dev server;
+fixing needs a breaking vite upgrade); the production bundle is 561 kB (160 kB gzipped).
 
 ## Honesty rules
 
