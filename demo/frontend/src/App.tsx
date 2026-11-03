@@ -5,6 +5,7 @@ import About from "./About";
 import Controls from "./Controls";
 import DetectorPanel from "./DetectorPanel";
 import MarketChart from "./MarketChart";
+import { OURS, bannerState } from "./logic";
 import Scoreboard from "./Scoreboard";
 import type { Market, Meta, RunRecord, ScoreResult, SimParams } from "./types";
 
@@ -17,7 +18,6 @@ const DEFAULT: SimParams = {
   cartel_size: null,
   cover: null,
 };
-const OURS = ["full_gbm", "previous", "stat_auc", "rl_screens"];
 const TABS = ["Market", "Play the cartel", "Scoreboard", "About and limits"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -88,19 +88,13 @@ export default function App() {
   };
 
   const last = history[0];
-  const banner = last && (
-    <div className={`banner ${last.collusive && last.caughtOurs === 0 ? "bad" : "good"}`} role="status">
-      {last.collusive ? (
-        last.caughtOurs === 0 ? (
-          <>The cartel evaded all four of our detectors in run #{last.id}. Try a larger cartel or smaller cover gaps to see what they catch.</>
-        ) : (
-          <>Our detectors caught this cartel: {last.caughtOurs} of 4 raised an alarm (run #{last.id}).</>
-        )
-      ) : last.caughtOurs === 0 ? (
-        <>Honest market: none of our detectors raised a false alarm (run #{last.id}).</>
-      ) : (
-        <>Honest market, but {last.caughtOurs} of our detectors raised an alarm: a false alarm (run #{last.id}). The threshold allows 5% of honest markets.</>
-      )}
+  const state = last && bannerState(last.collusive, last.caughtOurs);
+  const banner = last && state && (
+    <div className={`banner ${state === "evaded" ? "bad" : "good"}`} role="status">
+      {state === "evaded" && <>The cartel evaded all four of our detectors in run #{last.id}. Try a larger cartel or smaller cover gaps to see what they catch.</>}
+      {state === "caught" && <>Our detectors caught this cartel: {last.caughtOurs} of 4 raised an alarm (run #{last.id}).</>}
+      {state === "honest_quiet" && <>Honest market: none of our detectors raised a false alarm (run #{last.id}).</>}
+      {state === "false_alarm" && <>Honest market, but {last.caughtOurs} of our detectors raised an alarm: a false alarm (run #{last.id}). The threshold allows 5% of honest markets.</>}
     </div>
   );
 

@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-import type { DetectorInfo, Market, ScoreResult, Scores } from "./types";
+import { currentScores, cvSeries } from "./logic";
+import type { DetectorInfo, Market, ScoreResult } from "./types";
 
 interface Props {
   detectors: DetectorInfo[];
@@ -11,13 +12,6 @@ interface Props {
 
 const label = (d: DetectorInfo) => (d.credited ? d.name.replace("pub:", "") : d.name);
 
-function currentScores(result: ScoreResult, t: number, n: number): { scores: Scores | null; at: number } {
-  if (t >= n) return { scores: result.final, at: n };
-  let best: { tenders: number; scores: Scores } | null = null;
-  for (const c of result.checkpoints) if (c.tenders <= t) best = c;
-  return best ? { scores: best.scores, at: best.tenders } : { scores: null, at: 0 };
-}
-
 export default function DetectorPanel({ detectors, market, result, t }: Props) {
   const n = market.n_tenders;
   const { scores, at } = currentScores(result, t, n);
@@ -25,10 +19,7 @@ export default function DetectorPanel({ detectors, market, result, t }: Props) {
   const published = detectors.filter((d) => !d.ours);
   const columns = [...result.checkpoints.map((c) => ({ tenders: c.tenders, scores: c.scores })), { tenders: n, scores: result.final }];
 
-  const cv = result.tender_cv_score.slice(0, Math.min(t, n));
-  const sorted = [...result.tender_cv_score].sort((a, b) => a - b);
-  const cut = sorted[Math.floor(0.9 * (sorted.length - 1))];
-  const cvData = cv.map((v, i) => ({ tender: i + 1, v: 1 + v, flagged: v >= cut }));
+  const cvData = cvSeries(result.tender_cv_score, t);
 
   const row = (d: DetectorInfo) => {
     const s = scores?.[d.name];

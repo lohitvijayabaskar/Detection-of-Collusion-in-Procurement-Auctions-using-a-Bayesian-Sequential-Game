@@ -1,5 +1,6 @@
 import { CartesianGrid, ReferenceArea, ReferenceLine, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from "recharts";
 
+import { activeBands, tickMarks } from "./logic";
 import type { Market } from "./types";
 
 interface Props {
@@ -29,16 +30,8 @@ export default function MarketChart({ market, t, reveal }: Props) {
       if (market.winners[i] === j) winning.push(pt);
     }
   }
-  const ticks = [1, ...Array.from({ length: Math.floor(market.n_tenders / 5) }, (_, i) => (i + 1) * 5)];
-  const bands: { from: number; to: number }[] = [];
-  if (reveal) {
-    market.truth.active.forEach((a, i) => {
-      if (!a || i >= t) return;
-      const last = bands[bands.length - 1];
-      if (last && last.to === i + 0.5) last.to = i + 1.5;
-      else bands.push({ from: i + 0.5, to: i + 1.5 });
-    });
-  }
+  const ticks = tickMarks(market.n_tenders);
+  const bands = reveal ? activeBands(market.truth.active, t) : [];
   return (
     <div>
       <div className="legend" aria-hidden="true">
