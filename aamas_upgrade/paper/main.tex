@@ -1,0 +1,145 @@
+% DRAFT, NOT COMPILED (no TeX engine was available when this was written).
+% Replace this preamble with the AAMAS 2027 demonstration template (ifaamas class) once it is downloaded;
+% the 2026 template put references on page 3 and set-up requirements on page 4, and asked for the video URL
+% on page 1. Confirm the 2027 page limit and video rules with the demonstrations chairs.
+% Every number below is copied from docs/claims_table.md or docs/experiment_log.md (claim and IMP numbers in comments).
+% Placeholders in [BRACKETS] need the authors' decisions.
+\documentclass[10pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[T1]{fontenc}
+
+\title{The Auction Desk: an interactive testbed for bid-rigging detection with learning cartels and a retraining regulator}
+\author{[AUTHORS, AFFILIATIONS, ORDER: to be decided]}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Competition authorities screen public bids for signs of bid rigging, but screens are usually tested against the
+kinds of cartels they were designed for. We present the Auction Desk, a web testbed in which a visitor watches
+sealed bids arrive tender by tender while four of our detectors and nine credited re-implementations of published
+methods answer live. The visitor can then play the cartel against our detectors, play the regulator who sets alarm
+thresholds, play the buyer who chooses the auction rule, watch learning cartel members decide whether to defect, and
+ask why a detector alarmed. On simulated markets our detectors beat the published methods we adapted, yet on the
+real tenders we tried the published coefficient-of-variation screen is as good or better; the demo shows both.
+A cartel agent that learns evades our four detectors on 68\% of fresh simulated markets against 13\% for a default
+cartel, and a regulator that retrains narrows but does not close that gap. Demo video: [URL, at most 5 minutes];
+code: [URL, after the licence decision].
+\end{abstract}
+
+\section{Introduction}
+Bid-rigging screens turn public bids into statistics, such as how tightly the bids of a tender cluster, and flag
+tenders that look unusual. They are cheap to run and need no cost data, which is why authorities use them. Two
+problems make them hard to trust. A cartel that knows the screen can adapt to it, and a detector tuned on one kind of
+scheme or one kind of market can fail on another. Neither problem is easy to see in a table of accuracies.
+
+The Auction Desk makes both visible. It is built on a simulator of repeated first-price procurement markets with eight
+imposed collusion schemes and one negative control (uniform markup, which bids alone cannot separate from higher
+costs), and on a library of detectors that see only public bids and a public estimate. A visitor can open a market,
+watch each sealed bid arrive, and see every detector's score move against its alarm threshold. Around that core,
+five scenes put the visitor in the position of the cartel, the regulator, the buyer, or a cartel member who may defect.
+
+\paragraph{Contributions.} (1) An interactive testbed that shows detector decisions as bids arrive. (2) A learning
+cartel agent and an arms race against a regulator that retrains. (3) Scenes for the regulator's and the buyer's
+choices, and for defection inside the cartel. (4) An honest account of what the evidence supports: simulation
+results, a negative real-data result, and the assumptions behind each scene.
+
+\section{System}
+\paragraph{Simulator and detectors.} Markets have 6 to 30 persistent firms, 20 to 60 tenders, noisy public estimates
+and honest markups; the demo uses 12 firms and 30 tenders. Collusion schemes include cover bidding, rotation,
+complementary bidding, price fixing, bid suppression, intermittent and noisy cartels. Our four detectors
+(\texttt{full\_gbm}, \texttt{previous}, \texttt{stat\_auc}, \texttt{rl\_screens}) are trained on simulated markets and
+alarm when a score passes a threshold set for 5\% false alarms on honest calibration markets. Nine further detectors
+are our adaptations of published methods and are labelled as credited, not as the authors' code. The coefficient-of-variation
+(CV) screen from the literature is kept as a credited baseline [SOURCE TO BE CONFIRMED: \cite{abrantes2006}, \cite{imhof2018}].
+
+\paragraph{Architecture.} A FastAPI backend simulates markets and streams, over server-sent events, each detector's
+score after every tender from the tenth onward. A React and TypeScript frontend draws the sealed-bid stage, needle dials
+with alarm stamps, a tape of past tenders, and an alarm timeline. A guided tour of five stories can be played, and a
+booth mode supports unattended running. The frontend has no chart library; the stage is plain SVG.
+
+\section{What a visitor does}
+\begin{description}
+\item[Watch.] Open a market and play it at 0.5x to 4x. Each bid arrives in a sealed envelope, is opened and ranked,
+and the detectors answer.
+\item[Why this score? (explanations).] For one of our four detectors, each group of signals and each single signal is
+replaced by its median over honest markets and the score drop is shown. This describes the score, not proof of collusion.
+\item[Beat the agent.] The visitor is the cartel: they choose how far the designated winner may inflate its bid and how
+far cover bids sit above it, and are scored on six fixed fresh markets by the overcharge they got away with. Alarm in a
+market scores zero there.
+\item[The arms race.] A learning cartel and a regulator that retrains take turns; the recorded rounds are shown with
+intervals.
+\item[Be the regulator.] The visitor picks the false-alarm level of each detector and how many of the four must agree,
+acts on 60 fixed markets, and sees every setting they could have chosen.
+\item[The buyer's side.] The visitor picks an auction rule (first price, Italian-style average bid, Japanese-style price
+floor) and sees the price paid with and without a cartel.
+\item[Cartel members decide.] Each member is a learning agent that chooses to comply or defect; a price war follows a
+defection.
+\end{description}
+
+\section{What the visitor can learn, and how far it can be trusted}
+All results below are on simulated markets unless stated, and each is the recorded output of a script in the repository.
+
+\paragraph{Our detectors against published ones (claims 2, 3, 19).} On a locked simulated test split, our identity-dependence
+detector reaches a macro leave-one-mechanism-out AUC of 0.870 [0.862, 0.878] against 0.803 [0.792, 0.812] for a gradient-boosted
+model on literature screens. In a ten-seed validation our four detectors reach 0.848 to 0.864 against 0.806 [0.795, 0.816] for
+the best of nine adapted published methods. The adaptations are ours. The benchmark does not meet its own criterion that every
+held-out scheme reach AUC 0.85: small cartels inside a competitive fringe (0.672) and bid suppression (0.744) fall short.
+
+\paragraph{Real tenders: the published CV screen is as good or better (claims 13 to 15).} On real tenders from three
+prosecuted cases, evaluated tender by tender with each country held out in turn, the pair features improve on the screen
+model only in Italy (AUC +0.144 [0.078, 0.234]), the case with repeated bidders. In Japan the single CV screen scores 0.739
+against 0.691 for our model, and in Brazil 0.873 against 0.742. A 5\% false-alarm threshold set on two countries gave 26.5\%
+false alarms on the third (Japan). The demo keeps its real-tender scoreboard off by default, shows no raw real bids, and
+does not claim our detectors work on real tenders.
+
+\paragraph{A learning cartel, and a regulator that retrains (claims 25 to 27).} A bandit over 25 cover-bidding settings
+learns, against a frozen regulator, a setting with winner inflation up to 25\% and cover gap up to 25\%. On 60 fresh markets it
+evades all four detectors 68.3\% of the time, against 13.3\% for the default cartel. When the regulator retrains on the cartel's
+markets and resets its thresholds for 5\% false alarms, the learned cartel's evasion falls from 67\% (five runs, range 65 to 68)
+against the original regulator to 43\% (35 to 53) after the last update on the original grid, and from 78\% (72 to 85) to 24\%
+(17 to 32) on a wider grid (three runs). The hole is narrowed, not closed, and the share of honest markets with no alarm
+falls from about 85\% to 68\%, so part of the gain is more false alarms. Every repeat starts from the same initial regulator, and
+the cartel's reward is a proxy (the overcharge it gets away with).
+
+\paragraph{The regulator's choice.} At the project's own setting (each detector at 5\%, act when any one alarms) the regulator
+acts on 15\% of 20 honest markets, 95\% of 20 default-cartel markets and 25\% of 20 learned-cartel markets. No setting among the
+20 on offer catches all cartels without false alarms.
+
+\paragraph{The buyer's choice (claim 28).} In simulation the auction rule changes the price more than the cartel does: with
+no cartel, an honest market costs 98.6\% of the estimate under first price, 115.4\% under average bid and 102.9\% under a price
+floor, while the learned cartel adds +5.3\% ($-0.4$ to $+11.7$), +6.3\% ($+2.1$ to $+10.6$) and +3.9\% ($-0.2$ to $+8.4$). Our
+detectors, trained on first-price markets, alarmed on 10\%, 15\% and 50\% of honest markets under the three rules, so under
+a price floor an alarm says little. The rules are simplified simulator versions of the real ones; 20 markets per kind.
+
+\paragraph{Defection (claim 29).} With learning members who can defect, under our assumed payoffs (equal sharing of the
+designated winner's margin; a winning defector keeps its margin) and a price war of 0, 3 or 10 tenders, members defected in every
+setting tried (about 42 to 100\% of decisions across 2 cartel sizes and 3 enforcement lengths, 3 learning runs each).
+Prices stayed at 96 to 98\% of the estimate, against 100.2\% and 107.0\% for the imposed cartel of 4 and of all 12 firms. Longer
+wars lowered detector alarms (16 to 24\% with a 10-tender war) instead of raising compliance. This follows from our payoff and
+enforcement assumptions and from small tabular learners; it is not a claim about real cartels.
+
+\section{Related work}
+Participation-based tests of bid rigging go back to Porter and Zona~\cite{porter1993}; Bajari and Ye~\cite{bajari2003} test
+conditional independence and exchangeability of bids; Conley and Decarolis~\cite{conley2016} test for coordinated entry and
+bidding in average-bid auctions. Variance and distribution screens were studied by Abrantes-Metz et al.~\cite{abrantes2006}
+and, for Swiss road construction, by Imhof et al.~\cite{imhof2018}; Huber and Imhof~\cite{huber2019} combine such screens with
+machine learning, and Garc\'ia Rodr\'iguez et al.~\cite{garcia2022} compare eleven machine-learning methods on collusion data
+from five countries, the source of our real data. [The descriptions come from abstracts; read each paper before submission.
+Not yet searched: sequential change detection, and learning agents and tacit collusion.] What our demo adds is the interactive
+view of a detector's decisions and of the adaptation of cartels and regulators to each other, with a stated limit for each.
+
+\section{Limitations and availability}
+All scene results are simulated and depend on our modelling choices; the learning agents are small and the cartel's reward is a
+proxy; the retraining regulator is simple; sample sizes are 20 to 60 markets per rate; no result is validated on real cartels,
+and the one real-data check is a partial negative result. The real-tender data come from a supplementary file whose own licence we
+could not verify; the article is reported open access under CC BY-NC-ND 4.0 by university repositories; no raw real bids are shown.
+Code and recorded results: [URL; licence to be chosen]. \textbf{Demonstration requirements:} a laptop and screen, a local backend
+(Python 3.14) and a browser; no network is needed once built. [To be confirmed: space, power, in-person presenter.]
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
