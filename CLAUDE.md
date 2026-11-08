@@ -58,8 +58,9 @@ bidrig/
 ```
 
 `demo/` holds the interactive demo: `demo/backend/` (FastAPI: `service.py` simulation and scoring, `app.py`
-routes, tested by `tests/test_demo_api.py`) and `demo/frontend/` (React + Vite; `npm test` runs its 103 tests,
-`npm run build` type-checks and builds). See `demo/README.md`.
+routes, tested by `tests/test_demo_api.py`), `demo/backend/agent.py` (a learning cartel agent, trained by
+`scripts/tools/train_cartel_agent.py`, tested by `tests/test_demo_agent.py`) and `demo/frontend/` (React + Vite;
+`npm test` runs its 115 tests, `npm run build` type-checks and builds). See `demo/README.md`.
 
 - Simulator: the estimate is project size times noise; it is drawn before any mechanism
   parameter, so it is identical for honest and collusive markets of the same seed.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { activeBands, bannerState, firstAlarm, tapeLines, withDefaults } from "./logic";
+import { activeBands, bannerState, cartelRun, firstAlarm, runningMean, tapeLines, withDefaults } from "./logic";
 import { makeRun, makeScores } from "./test/fixtures";
 
 describe("activeBands", () => {
@@ -70,5 +70,20 @@ describe("withDefaults", () => {
   it("fills the optional parameters a tour file leaves out and keeps the ones it has", () => {
     const filled = withDefaults({ mechanism: "rotation", n_firms: 10, n_tenders: 25, seed: 3, cartel_size: 4 });
     expect(filled).toEqual({ mechanism: "rotation", n_firms: 10, n_tenders: 25, seed: 3, cartel_size: 4, cost_spread: null, cover: null });
+  });
+});
+
+describe("runningMean", () => {
+  it("averages the last window values, and fewer at the start", () => {
+    expect(runningMean([2, 4, 6, 8], 2)).toEqual([2, 3, 5, 7]);
+    expect(runningMean([1, 1, 1], 10)).toEqual([1, 1, 1]);
+    expect(runningMean([], 3)).toEqual([]);
+  });
+});
+
+describe("cartelRun", () => {
+  it("builds the desk market from the policy's cartel shape", () => {
+    const policy = { definition: { cartel: { firms: 12, tenders: 30, size: 4 } } };
+    expect(cartelRun(policy, { gap_hi: 0.2 }, 9)).toEqual({ mechanism: "cover_bidding", n_firms: 12, n_tenders: 30, cost_spread: null, seed: 9, cartel_size: 4, cover: { gap_hi: 0.2 } });
   });
 });

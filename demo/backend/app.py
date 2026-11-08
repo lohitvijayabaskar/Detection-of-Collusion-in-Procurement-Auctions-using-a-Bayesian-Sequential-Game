@@ -113,6 +113,15 @@ def tour():
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+@app.get("/api/agent")
+def agent_policy():
+    """What the adaptive cartel agent learned (see scripts/tools/train_cartel_agent.py); 404 if not trained."""
+    path = Path(__file__).resolve().parent / "agent_policy.json"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="agent_policy.json has not been generated")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 @app.get("/api/scoreboard")
 def get_scoreboard():
     """Headline numbers read from the logged results; the real-tender table is opt-in."""

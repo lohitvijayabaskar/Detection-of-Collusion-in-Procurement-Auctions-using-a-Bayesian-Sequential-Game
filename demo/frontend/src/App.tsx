@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
-import { getMeta, getScoreboard, getTour, simulate, streamScores } from "./api";
+import { getAgent, getMeta, getScoreboard, getTour, simulate, streamScores } from "./api";
+import AgentScene from "./AgentScene";
 import Bench from "./Bench";
 import { buildBeats } from "./choreography";
 import { Timeline, Tape, Transport } from "./Dock";
@@ -9,7 +10,7 @@ import Evidence from "./Evidence";
 import { withDefaults } from "./logic";
 import Stage from "./Stage";
 import { currentRun, ghostRun, initialState, reducer, SPEEDS } from "./store";
-import type { Meta, Run, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
+import type { AgentPolicy, Meta, Run, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
 
 export const DEFAULT: SimParams = { mechanism: "cover_bidding", n_firms: 12, n_tenders: 30, cost_spread: null, seed: 7, cartel_size: null, cover: null };
 const IDLE_ATTRACT_MS = 45_000;
@@ -33,6 +34,7 @@ export default function App() {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [scoreboard, setScoreboard] = useState<Scoreboard | null>(null);
   const [tour, setTour] = useState<Tour | null>(null);
+  const [policy, setPolicy] = useState<AgentPolicy | null>(null);
   const [params, setParams] = useState<SimParams>(DEFAULT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -55,6 +57,7 @@ export default function App() {
     getMeta().then(setMeta).catch((e: Error) => setError(`Cannot reach the backend: ${e.message}`));
     getScoreboard().then(setScoreboard).catch(() => setScoreboard(null));
     getTour().then(setTour).catch(() => setTour(null));
+    getAgent().then(setPolicy).catch(() => setPolicy(null));
   }, []);
 
   const startRun = useCallback(async (p: SimParams) => {
@@ -224,6 +227,7 @@ export default function App() {
         <span className="grow" />
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "setup" } })}>Set up and play the cartel</button>
         <button type="button" className="tab-btn" disabled={!tour} onClick={() => runStory(0)}>Guided tour</button>
+        <button type="button" className="tab-btn" disabled={!policy} onClick={() => dispatch({ type: "drawer", drawer: { kind: "agent" } })}>The cartel learns</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "scoreboard" } })}>Scoreboard</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "about" } })}>About and limits</button>
       </header>
@@ -297,6 +301,20 @@ export default function App() {
       {state.drawer?.kind === "detector" && meta && (
         <Drawer title={state.drawer.name.replace("pub:", "")} onClose={() => dispatch({ type: "drawer", drawer: null })}>
           <DetectorDetail name={state.drawer.name} run={run} scoreboard={scoreboard} credited={state.drawer.name.startsWith("pub:")} />
+        </Drawer>
+      )}
+      {state.drawer?.kind === "agent" && policy && (
+        <Drawer title="The cartel learns" onClose={() => dispatch({ type: "drawer", drawer: null })}>
+          <AgentScene
+            policy={policy}
+            onRun={(p) => {
+              loopTour.current = false;
+              dispatch({ type: "tour", index: null });
+              dispatch({ type: "drawer", drawer: null });
+              setParams(p);
+              void startRun(p);
+            }}
+          />
         </Drawer>
       )}
       {state.drawer?.kind === "scoreboard" && (

@@ -21,6 +21,7 @@ import json
 from demo.backend import service
 
 OUT = Path(__file__).resolve().parents[2] / "demo" / "backend" / "tour.json"
+POLICY = Path(__file__).resolve().parents[2] / "demo" / "backend" / "agent_policy.json"
 OURS = list(service.OURS)
 MAX_SEEDS = 300
 
@@ -65,6 +66,29 @@ STORIES = [
 ]
 
 
+def learned_story() -> dict | None:
+    """A fifth story from the trained cartel agent; its caption quotes the recorded held-out numbers."""
+    if not POLICY.exists():
+        return None
+    pol = json.loads(POLICY.read_text(encoding="utf-8"))
+    h = pol["heldout"]
+    n = h["learned_cartel"]["n"]
+    learned, default = h["learned_cartel"]["evasion_rate"], h["default_cartel"]["evasion_rate"]
+    return {
+        "id": "learned",
+        "title": "The cartel that learned",
+        "mechanism": "cover_bidding",
+        "base": {"n_firms": 12, "n_tenders": 30, "cartel_size": 4, "cover": pol["best_params"]},
+        "want": "evaded",
+        "caption": (
+            f"After {pol['generated_with']['rounds']} practice markets a learning cartel settled on wide cover bids and a "
+            f"winner inflation of up to {round(100 * pol['best_params']['infl_hi'])} %. On {n} fresh markets it evaded all four of "
+            f"our detectors in {round(100 * learned)} % of them, against {round(100 * default)} % for the default cartel. "
+            "At the end of this market none of our four detectors raises an alarm."
+        ),
+    }
+
+
 def outcome(alarmed: list[str], collusive: bool) -> str:
     if not collusive:
         return "quiet" if not alarmed else "false_alarm"
@@ -105,7 +129,8 @@ def first_alarms(market: dict, seed: int, store) -> dict:
 def build() -> dict:
     store = service.get_store()
     stories = []
-    for st in STORIES:
+    extra = learned_story()
+    for st in STORIES + ([extra] if extra else []):
         chosen = fallback = None
         for seed in range(MAX_SEEDS):
             r = run(st, seed, store)

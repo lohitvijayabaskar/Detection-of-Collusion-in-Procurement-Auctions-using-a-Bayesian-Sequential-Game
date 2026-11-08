@@ -69,3 +69,21 @@ export function firstAlarm(run: Run): number | null {
 export function withDefaults(p: Partial<SimParams> & Pick<SimParams, "mechanism" | "n_firms" | "n_tenders" | "seed">): SimParams {
   return { cost_spread: null, cartel_size: null, cover: null, ...p };
 }
+
+/** Mean of the last `window` values at each position (shorter at the start). */
+export function runningMean(values: number[], window: number): number[] {
+  const out: number[] = [];
+  let sum = 0;
+  values.forEach((v, i) => {
+    sum += v;
+    if (i >= window) sum -= values[i - window];
+    out.push(sum / Math.min(i + 1, window));
+  });
+  return out;
+}
+
+/** The market the agent scene runs on the desk: a cover-bidding cartel of the policy's size and shape. */
+export function cartelRun(policy: { definition: { cartel: { firms: number; tenders: number; size: number } } }, cover: Record<string, number>, seed: number): SimParams {
+  const c = policy.definition.cartel;
+  return { mechanism: "cover_bidding", n_firms: c.firms, n_tenders: c.tenders, cost_spread: null, seed, cartel_size: c.size, cover };
+}

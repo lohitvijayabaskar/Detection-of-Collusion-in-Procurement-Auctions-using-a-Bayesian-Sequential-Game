@@ -1,4 +1,4 @@
-import type { Market, Meta, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
+import type { AgentPolicy, Market, Meta, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -24,6 +24,7 @@ async function errorText(res: Response): Promise<string> {
 export const getMeta = () => call<Meta>("/api/meta");
 export const getScoreboard = () => call<Scoreboard>("/api/scoreboard");
 export const getTour = () => call<Tour>("/api/tour");
+export const getAgent = () => call<AgentPolicy>("/api/agent");
 export const simulate = (p: SimParams) => call<Market>("/api/simulate", p);
 
 /** Split a server-sent-events buffer into complete events and the unfinished rest. */

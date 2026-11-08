@@ -1,4 +1,4 @@
-import type { DetScore, Market, Meta, Run, Scores, TenderScreens } from "../types";
+import type { AgentPolicy, DetScore, Market, Meta, Run, Scores, TenderScreens } from "../types";
 
 export const DETECTORS = ["full_gbm", "previous", "stat_auc", "rl_screens", "pub:variance_screen", "pub:benford"];
 
@@ -74,5 +74,33 @@ export function makeRun(
     ms,
     done: opts.done ?? true,
     error: null,
+  };
+}
+
+/** A small policy: a 2 x 2 grid where only the widest cover gap evades. */
+export function makePolicy(): AgentPolicy {
+  const arms = [
+    { inflation: 0.1, gap: 0.05, overcharge: 0.075, pulls: 5, evasion_rate: 0, mean_reward: 0 },
+    { inflation: 0.1, gap: 0.25, overcharge: 0.075, pulls: 5, evasion_rate: 0.4, mean_reward: 0.03 },
+    { inflation: 0.25, gap: 0.05, overcharge: 0.1875, pulls: 5, evasion_rate: 0, mean_reward: 0 },
+    { inflation: 0.25, gap: 0.25, overcharge: 0.1875, pulls: 5, evasion_rate: 0.8, mean_reward: 0.15 },
+  ];
+  return {
+    generated_with: { rounds: 20, train_seed_start: 1000 },
+    definition: {
+      regulator: "our four detectors, frozen, 5 % false-alarm thresholds",
+      evaded: "none of our four detectors alarms at the end of the market",
+      reward: "overcharge (mean winner inflation) if evaded, else 0; a proxy, not a profit",
+      cartel: { scheme: "cover_bidding", firms: 12, tenders: 30, size: 4 },
+    },
+    arms,
+    trajectory: Array.from({ length: 20 }, (_, i) => ({ round: i + 1, arm: i % 4, evaded: i % 4 === 3, reward: i % 4 === 3 ? 0.1875 : 0 })),
+    best: 3,
+    best_params: { infl_lo: 0.125, infl_hi: 0.25, gap_lo: 0.125, gap_hi: 0.25 },
+    heldout: {
+      seeds: [5000, 5059],
+      default_cartel: { n: 60, evasion_rate: 0.13, mean_overcharge: 0.013, overcharge_if_undetected: 0.1, cover: { infl_lo: 0.05, infl_hi: 0.15, gap_lo: 0.02, gap_hi: 0.08 } },
+      learned_cartel: { n: 60, evasion_rate: 0.68, mean_overcharge: 0.128, overcharge_if_undetected: 0.1875, cover: { infl_lo: 0.125, infl_hi: 0.25, gap_lo: 0.125, gap_hi: 0.25 } },
+    },
   };
 }

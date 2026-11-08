@@ -6,7 +6,7 @@ vi.mock("./api");
 import App, { DEFAULT } from "./App";
 import { withDefaults } from "./logic";
 import * as api from "./api";
-import { DETECTORS, META, makeMarket, makeScores, makeScreens } from "./test/fixtures";
+import { DETECTORS, META, makeMarket, makePolicy, makeScores, makeScreens } from "./test/fixtures";
 import type { StreamEvent, Tour } from "./types";
 
 const mocked = vi.mocked(api);
@@ -30,6 +30,7 @@ beforeEach(() => {
   mocked.getMeta.mockResolvedValue(META);
   mocked.getScoreboard.mockResolvedValue({ simulated_macro_auc: { full_gbm: 0.862 }, real: null });
   mocked.getTour.mockResolvedValue(TOUR);
+  mocked.getAgent.mockResolvedValue(makePolicy());
   mocked.simulate.mockResolvedValue(makeMarket({ collusive: true, n: N }));
   mocked.streamScores.mockImplementation(async (_m, onEvent) => {
     scoreEvents(["full_gbm", "previous"]).forEach(onEvent);
@@ -255,5 +256,37 @@ describe("App: guided tour", () => {
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
     expect(screen.getByRole("button", { name: "Guided tour" })).toBeDisabled();
+  });
+});
+
+describe("App: the cartel learns", () => {
+  it("disables the button when no policy has been trained", async () => {
+    mocked.getAgent.mockRejectedValue(new Error("agent_policy.json has not been generated"));
+    render(<App />);
+    await screen.findByRole("button", { name: "Open the first tender" });
+    expect(screen.getByRole("button", { name: "The cartel learns" })).toBeDisabled();
+  });
+
+  it("opens the scene from the masthead and closes it with Escape", async () => {
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "The cartel learns" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "The cartel learns" }));
+    expect(screen.getByRole("dialog", { name: "The cartel learns" })).toBeInTheDocument();
+    expect(screen.getByText(/68%/)).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("running the learned cartel simulates with the learned cover parameters, closes the scene and ends any tour", async () => {
+    render(<App />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Guided tour" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Guided tour" }));
+    await screen.findByLabelText("Guided tour");
+    fireEvent.click(screen.getByRole("button", { name: "The cartel learns" }));
+    fireEvent.click(screen.getByRole("button", { name: "Run the learned cartel" }));
+    await waitFor(() => expect(mocked.simulate).toHaveBeenLastCalledWith(expect.objectContaining({ mechanism: "cover_bidding", cartel_size: 4, seed: 21, cover: { infl_lo: 0.125, infl_hi: 0.25, gap_lo: 0.125, gap_hi: 0.25 } })));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Guided tour")).not.toBeInTheDocument();
+    expect(await screen.findByText(/run #2/)).toBeInTheDocument();
   });
 });

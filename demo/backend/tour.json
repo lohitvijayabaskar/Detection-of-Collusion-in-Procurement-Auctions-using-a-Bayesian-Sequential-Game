@@ -171,6 +171,52 @@
      }
     }
    }
+  },
+  {
+   "id": "learned",
+   "title": "The cartel that learned",
+   "caption": "After 500 practice markets a learning cartel settled on wide cover bids and a winner inflation of up to 25 %. On 60 fresh markets it evaded all four of our detectors in 68 % of them, against 13 % for the default cartel. At the end of this market none of our four detectors raises an alarm.",
+   "params": {
+    "mechanism": "cover_bidding",
+    "seed": 16,
+    "n_firms": 12,
+    "n_tenders": 30,
+    "cartel_size": 4,
+    "cover": {
+     "infl_lo": 0.125,
+     "infl_hi": 0.25,
+     "gap_lo": 0.125,
+     "gap_hi": 0.25
+    }
+   },
+   "recorded": {
+    "outcome": "evaded",
+    "alarmed_ours": [],
+    "first_alarm_tender": {
+     "full_gbm": null,
+     "previous": null,
+     "stat_auc": null,
+     "rl_screens": null
+    },
+    "final": {
+     "full_gbm": {
+      "score": 0.0513,
+      "alarm": false
+     },
+     "previous": {
+      "score": 0.0949,
+      "alarm": false
+     },
+     "stat_auc": {
+      "score": 0.0794,
+      "alarm": false
+     },
+     "rl_screens": {
+      "score": 0.0275,
+      "alarm": false
+     }
+    }
+   }
   }
  ]
 }

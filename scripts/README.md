@@ -56,6 +56,8 @@ to `results/logs/`.
 | `make_figures.py` | Regenerate the paper figures from logged result files (no experiment re-run) | `docs/figures/` |
 | `make_report_figures.py` | Draw the four newer report figures from logged results and copy the earlier eight | `report/figures/` |
 | `check_latex.py` | Static checks of `report/main.tex` (no TeX engine needed) | stdout |
+| `make_demo_tour.py` | Generate or verify (`--verify`) the guided-tour runs for the demo from the real detectors | `demo/backend/tour.json` |
+| `train_cartel_agent.py` | Train the adaptive cartel agent against our four detectors and evaluate it on held-out markets (`--verify` re-checks) | `demo/backend/agent_policy.json` |
 | `zip_report.py` | Package the LaTeX source, figures and build notes | `report/dist/bidrig_report_latex.zip` |
 
 Only `run_locked_test.py` and `run_real_lodo.py` were approved as one-off test-split or

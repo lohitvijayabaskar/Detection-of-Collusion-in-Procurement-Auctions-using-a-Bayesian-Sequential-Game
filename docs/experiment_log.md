@@ -648,3 +648,25 @@ results/locked_4_rl_screens.{json,md}.
   also exist on the remote and were not restored.
 - Not independently checked: the benchmark numbers in `results/multi_detector/` were produced by the
   remote session's runs and have not been rerun or verified here.
+
+## IMP-9: an adaptive cartel agent against our four detectors (2026-11-08)
+
+- Request: the user asked for a more multi-agent demo scene instead of reusing the old RL environment (its
+  cartels collapsed and our detector did not transfer to it, E1 and E2).
+- Design: `demo/backend/agent.py`, trained by `scripts/tools/train_cartel_agent.py`. A cover-bidding cartel
+  of 4 firms among 12, 30 tenders. The agent picks one of 25 settings (winner inflation up to 2, 5, 10, 15
+  or 25 %; cover gap up to 1, 3, 8, 15 or 25 %) with UCB1 (exploration scale 0.3), one fresh market per
+  try, 500 tries on seeds from 1000. Reward, a stated proxy: the mean winner inflation if none of our
+  four detectors alarms at the end of the market, else 0. The regulator is our four detectors, frozen,
+  fitted on the simulated tuning split (seed 0) with 5 % false-alarm thresholds; it does not adapt back.
+- Result (`demo/backend/agent_policy.json`; evaluated on markets 5000 to 5059, never trained on): default cartel evaded all four detectors in 13.3% of 60 held-out markets (expected overcharge 1.3%); learned cartel (winner inflation up to 25%, cover gap up to 25%) in 68.3% (expected overcharge 12.8%).
+  A first run with 150 tries and gaps up to 8 % picked a poor setting (3.3 % evasion held out) because the
+  bandit explored almost uniformly; it was rerun once with a wider gap grid, a smaller exploration scale and
+  500 tries (both were set before the second run, not chosen by held-out results).
+- Reading: in this simulator, our detectors are evaded most of the time by a cartel that spreads its cover
+  bids widely, and the amount of inflation matters much less than the spread of the cover bids (per-setting
+  rates are in the policy file). The chosen setting is on the edge of the grid, so a larger grid might do
+  better. Limits: one scheme and size, 12 firms, 30 tenders, 60 held-out markets (about 6 points of standard
+  error), a proxy reward, no adaptation by the regulator, simulated data only. Not a claim about real cartels.
+- Tests: `tests/test_demo_agent.py` (agent logic on a toy regulator, and consistency of the recorded policy
+  with its own trajectory); the guided tour has a fifth story generated from the policy and re-verified.

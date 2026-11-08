@@ -1,7 +1,7 @@
 import { MIN_SCORED_TENDERS } from "./choreography";
 import type { Run, Scores, TenderScreens } from "./types";
 
-export type DrawerState = null | { kind: "setup" } | { kind: "detector"; name: string } | { kind: "scoreboard" } | { kind: "about" };
+export type DrawerState = null | { kind: "setup" } | { kind: "detector"; name: string } | { kind: "scoreboard" } | { kind: "about" } | { kind: "agent" };
 
 export interface State {
   runs: Run[]; // newest first

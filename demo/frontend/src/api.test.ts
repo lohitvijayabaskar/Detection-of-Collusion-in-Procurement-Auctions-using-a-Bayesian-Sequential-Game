@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getMeta, getTour, parseSse, simulate, streamScores } from "./api";
+import { getAgent, getMeta, getTour, parseSse, simulate, streamScores } from "./api";
 import { makeMarket } from "./test/fixtures";
 import type { StreamEvent } from "./types";
 
@@ -16,7 +16,8 @@ describe("api client", () => {
     const fn = mockFetch(200, { stories: [] });
     await getMeta();
     await getTour();
-    expect(fn.mock.calls.map((c) => c[0])).toEqual(["/api/meta", "/api/tour"]);
+    await getAgent();
+    expect(fn.mock.calls.map((c) => c[0])).toEqual(["/api/meta", "/api/tour", "/api/agent"]);
     expect(fn.mock.calls[0][1]).toMatchObject({ method: "GET", body: undefined });
   });
 

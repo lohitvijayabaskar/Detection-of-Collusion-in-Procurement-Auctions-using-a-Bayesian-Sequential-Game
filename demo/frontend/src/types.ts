@@ -91,3 +91,29 @@ export interface Run {
   done: boolean;
   error: string | null;
 }
+
+export interface AgentArm {
+  inflation: number;
+  gap: number;
+  overcharge: number;
+  pulls: number;
+  evasion_rate: number | null;
+  mean_reward: number | null;
+}
+export interface AgentEvaluation {
+  n: number;
+  evasion_rate: number;
+  mean_overcharge: number;
+  overcharge_if_undetected: number;
+  cover: Record<string, number>;
+}
+/** What the adaptive cartel agent learned (demo/backend/agent_policy.json). */
+export interface AgentPolicy {
+  generated_with: { rounds: number; train_seed_start: number };
+  definition: { regulator: string; evaded: string; reward: string; cartel: { scheme: string; firms: number; tenders: number; size: number } };
+  arms: AgentArm[];
+  trajectory: { round: number; arm: number; evaded: boolean; reward: number }[];
+  best: number;
+  best_params: Record<string, number>;
+  heldout: { seeds: [number, number]; default_cartel: AgentEvaluation; learned_cartel: AgentEvaluation };
+}

@@ -33,6 +33,7 @@ claim names the real tenders. Which of these become paper claims is the user's d
 | 22 | Adding Italy-style (average-bid) and Japan-style (price-floor) simulated markets improves real Italy and Japan | NOT supported | simulated Italy/Japan AUC +0.11 to +0.20, but real Italy worse for all four detectors and Japan worse for three (IMP-4, 2 seeds) |
 | 23 | Scoring each tender on its own with a model trained on simulated per-tender labels improves on window scoring | NOT supported | below the CV screen alone in all three countries (−0.26, −0.18, −0.16); simulated tender-level AUC only 0.62 (IMP-6) |
 | 24 | The CV bid screen alone is a strong baseline on real tenders | supported with caveats | 0.894 [0.830, 0.965], 0.630 [0.464, 0.792], 0.739 [0.673, 0.794]; published method, not ours; Italy interval includes chance; whether the dataset's tender label used such screens is unchecked (IMP-7) |
+| 25 | A cartel agent that learns can mostly evade our four detectors in simulation | supported on simulated markets only, with limits | default cartel evaded all four detectors in 13.3% of 60 held-out markets (expected overcharge 1.3%); learned cartel (winner inflation up to 25%, cover gap up to 25%) in 68.3% (expected overcharge 12.8%); frozen regulator, proxy reward, one scheme, 60 held-out markets (IMP-9) |
 
 ## Limitations (state in any write-up)
 
