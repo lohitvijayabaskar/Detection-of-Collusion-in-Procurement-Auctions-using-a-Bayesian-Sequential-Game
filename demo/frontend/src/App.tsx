@@ -227,7 +227,8 @@ export default function App() {
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "scoreboard" } })}>Scoreboard</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "about" } })}>About and limits</button>
       </header>
-      {error && <div className="error" role="alert">{error}</div>}
+      <div className="notices">
+        {error && <div className="error" role="alert">{error}</div>}
       {story && (
         <section className="tourbar" aria-label="Guided tour">
           <div>
@@ -248,6 +249,7 @@ export default function App() {
         </section>
       )}
 
+      </div>
       <main className="floor">
         <div className="stage-wrap">
           {run ? (

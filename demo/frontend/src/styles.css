@@ -47,7 +47,8 @@ button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--stamp); outline-offset: 2px; }
 
 /* frame */
-.desk { display: grid; grid-template-rows: auto 1fr auto; height: 100%; min-height: 640px; }
+.desk { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; height: 100%; min-height: 640px; }
+.notices:empty { display: none; }
 .masthead { display: flex; align-items: center; gap: 18px; padding: 8px 20px; border-bottom: 3px double var(--ink); background: var(--paper-3); flex-wrap: wrap; }
 .masthead h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: 0.01em; }
 .masthead h1 small { display: block; font-size: 11px; font-weight: 400; color: var(--ink-2); font-style: italic; letter-spacing: 0; }
