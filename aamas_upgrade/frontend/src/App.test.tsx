@@ -6,7 +6,7 @@ vi.mock("./api");
 import App, { DEFAULT } from "./App";
 import { withDefaults } from "./logic";
 import * as api from "./api";
-import { DETECTORS, META, makeMarket, makePolicy, makeRace, makeScores, makeScreens } from "./test/fixtures";
+import { DETECTORS, META, makeMarket, makePolicy, makeRace, makeScores, makeScreens, makeDefection } from "./test/fixtures";
 import type { StreamEvent, Tour } from "./types";
 
 const mocked = vi.mocked(api);
@@ -32,6 +32,7 @@ beforeEach(() => {
   mocked.getTour.mockResolvedValue(TOUR);
   mocked.getAgent.mockResolvedValue(makePolicy());
   mocked.getArmsRace.mockResolvedValue(makeRace());
+  mocked.getDefection.mockResolvedValue(makeDefection());
   mocked.simulate.mockResolvedValue(makeMarket({ collusive: true, n: N }));
   mocked.streamScores.mockImplementation(async (_m, onEvent) => {
     scoreEvents(["full_gbm", "previous"]).forEach(onEvent);
@@ -345,5 +346,24 @@ describe("App: the buyer's side", () => {
     fireEvent.click(screen.getByRole("button", { name: "The buyer's side" }));
     expect(screen.getByRole("dialog", { name: "The buyer's side" })).toBeInTheDocument();
     expect(screen.getByText(/You are the buyer/)).toBeInTheDocument();
+  });
+});
+
+describe("App: cartel members decide", () => {
+  it("opens the defection drawer once the recorded study has loaded", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: "Open the first tender" });
+    const btn = screen.getByRole("button", { name: "Cartel members decide" });
+    await waitFor(() => expect(btn).toBeEnabled());
+    fireEvent.click(btn);
+    expect(screen.getByRole("dialog", { name: "Cartel members decide" })).toBeInTheDocument();
+    expect(screen.getByText(/Here no cartel is imposed/)).toBeInTheDocument();
+  });
+
+  it("keeps the button disabled when the study has not been generated", async () => {
+    mocked.getDefection.mockRejectedValue(new Error("defection.json has not been generated"));
+    render(<App />);
+    await screen.findByRole("button", { name: "Open the first tender" });
+    expect(screen.getByRole("button", { name: "Cartel members decide" })).toBeDisabled();
   });
 });

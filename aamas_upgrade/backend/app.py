@@ -278,3 +278,19 @@ def buyer(body: BuyerBody):
         return run_buyer(body.rule)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+# ---- Cartel members as learning agents who can defect (recorded study) ----
+
+
+def defection_path() -> Path:
+    return RESULTS / "defection.json"
+
+
+@app.get("/api/defection")
+def defection():
+    """The recorded study of learning cartel members who can defect (aamas_upgrade/run_defection.py)."""
+    path = defection_path()
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="defection.json has not been generated")
+    return json.loads(path.read_text(encoding="utf-8"))

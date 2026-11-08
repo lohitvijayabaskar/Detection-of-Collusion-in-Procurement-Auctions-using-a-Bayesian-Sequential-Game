@@ -1,4 +1,4 @@
-import type { AgentPolicy, ArmsRaceResult, BuyerResult, DetScore, ExplainResult, Market, Meta, RegulateResult, Run, Scores, TenderScreens } from "../types";
+import type { AgentPolicy, ArmsRaceResult, BuyerResult, DefectionResult, DetScore, ExplainResult, Market, Meta, RegulateResult, Run, Scores, TenderScreens } from "../types";
 
 export const DETECTORS = ["full_gbm", "previous", "stat_auc", "rl_screens", "pub:variance_screen", "pub:benford"];
 
@@ -182,5 +182,40 @@ export function makeBuyer(rule: string, honestPrice = 0.986): BuyerResult {
       default_cartel: { n: 20, price: honestPrice + 0.01, price_se: 0.01, alarm_rate: 0.95, overcharge: 0.01, overcharge_ci: [-0.049, 0.071] },
       learned_cartel: { n: 20, price: 1.038, price_se: 0.01, alarm_rate: 0.5, overcharge: 0.053, overcharge_ci: [-0.004, 0.117] },
     },
+  };
+}
+
+export function makeDefection(): DefectionResult {
+  const base = (price: number, payoff: number, alarm: number) => ({ n: 60, price, member_payoff: payoff, defection_rate: 0, war_share: 0, alarm_rate: alarm, timelines: ["CCCC"] });
+  const run = (size: number, punish: number, seed: number, defection: number, war: number) => ({
+    n: 60,
+    price: 0.99,
+    member_payoff: 0.008,
+    defection_rate: defection,
+    war_share: war,
+    alarm_rate: 0.2,
+    timelines: ["DPPC-"],
+    size,
+    punish,
+    seed,
+  });
+  return {
+    config: { episodes: 500, eval: 60, seeds: 2, sizes: [4, 12], punish: [0, 3] },
+    baselines: {
+      comply_4: base(1.005, 0.007, 0.9),
+      honest_4: base(0.985, 0.008, 0.1),
+      comply_12: base(1.2, 0.02, 1),
+      honest_12: base(0.99, 0.008, 0.1),
+    },
+    runs: [
+      run(4, 0, 0, 0.9, 0),
+      run(4, 0, 1, 0.8, 0),
+      run(4, 3, 0, 0.7, 0.6),
+      run(4, 3, 1, 0.5, 0.5),
+      run(12, 0, 0, 0.4, 0),
+      run(12, 0, 1, 0.6, 0),
+      run(12, 3, 0, 0.1, 0.2),
+      run(12, 3, 1, 0.3, 0.4),
+    ],
   };
 }

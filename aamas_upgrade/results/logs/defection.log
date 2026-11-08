@@ -1,0 +1,23 @@
+[  20s] baseline comply size 4
+[  43s] baseline honest size 4
+[  76s] size 4 punish 0 seed 0: defect 0.42 war 0.00 price 0.987 alarm 0.58
+[ 155s] size 4 punish 0 seed 1: defect 0.54 war 0.00 price 0.981 alarm 0.52
+[ 202s] size 4 punish 0 seed 2: defect 0.54 war 0.00 price 0.981 alarm 0.52
+[ 233s] size 4 punish 3 seed 0: defect 0.65 war 0.63 price 0.981 alarm 0.23
+[ 261s] size 4 punish 3 seed 1: defect 0.78 war 0.63 price 0.981 alarm 0.32
+[ 295s] size 4 punish 3 seed 2: defect 0.92 war 0.63 price 0.979 alarm 0.28
+[ 325s] size 4 punish 10 seed 0: defect 0.72 war 0.76 price 0.980 alarm 0.17
+[ 352s] size 4 punish 10 seed 1: defect 0.71 war 0.76 price 0.980 alarm 0.17
+[ 382s] size 4 punish 10 seed 2: defect 1.00 war 0.76 price 0.980 alarm 0.15
+[ 410s] baseline comply size 12
+[ 440s] baseline honest size 12
+[ 476s] size 12 punish 0 seed 0: defect 0.99 war 0.00 price 0.961 alarm 0.78
+[ 508s] size 12 punish 0 seed 1: defect 0.98 war 0.00 price 0.956 alarm 0.73
+[ 535s] size 12 punish 0 seed 2: defect 0.96 war 0.00 price 0.967 alarm 0.75
+[ 561s] size 12 punish 3 seed 0: defect 0.81 war 0.73 price 0.971 alarm 0.40
+[ 590s] size 12 punish 3 seed 1: defect 0.96 war 0.73 price 0.972 alarm 0.52
+[ 614s] size 12 punish 3 seed 2: defect 0.80 war 0.73 price 0.975 alarm 0.47
+[ 639s] size 12 punish 10 seed 0: defect 0.88 war 0.90 price 0.972 alarm 0.22
+[ 663s] size 12 punish 10 seed 1: defect 0.66 war 0.90 price 0.979 alarm 0.27
+[ 688s] size 12 punish 10 seed 2: defect 0.92 war 0.90 price 0.973 alarm 0.25
+wrote C:\Users\Lohit Vijayabaskar\Desktop\Jayati ma'am project-v2\aamas_upgrade\results\defection.json

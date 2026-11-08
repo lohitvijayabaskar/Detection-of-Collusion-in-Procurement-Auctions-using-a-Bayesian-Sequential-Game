@@ -218,3 +218,23 @@ export interface BuyerResult {
   text: string;
   kinds: Record<"honest" | "default_cartel" | "learned_cartel", BuyerKind>;
 }
+
+export interface DefectionEval {
+  n: number;
+  price: number;
+  member_payoff: number;
+  defection_rate: number;
+  war_share: number;
+  alarm_rate?: number;
+  timelines: string[];
+}
+export interface DefectionRun extends DefectionEval {
+  size: number;
+  punish: number;
+  seed: number;
+}
+export interface DefectionResult {
+  config: { episodes: number; eval: number; seeds: number; sizes: number[]; punish: number[] };
+  baselines: Record<string, DefectionEval>;
+  runs: DefectionRun[];
+}

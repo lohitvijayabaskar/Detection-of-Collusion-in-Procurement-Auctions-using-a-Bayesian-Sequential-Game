@@ -747,3 +747,36 @@ results/locked_4_rl_screens.{json,md}.
   price-floor rules are simplified simulator rules, not the real procurement rules, and honest bidders do not
   re-optimise their bids for the rule beyond what the simulator does; no claim about real procurement.
 
+## IMP-13: cartel members as learning agents who can defect (2026-11-08)
+
+- Design: `aamas_upgrade/defect.py` (rules and learners), `aamas_upgrade/run_defection.py` (study). Each cartel
+  member is an independent tabular Q-learner (state: designated winner or cover x price war or not; actions: comply
+  or defect; epsilon-greedy falling from 0.3 to 0.02, learning rate 0.1, discount 0.9). Our assumptions: the
+  designated winner's margin is shared equally among compliant present members when the cartel wins; a defector that
+  wins keeps its margin; a defecting designated winner bids honestly, a defecting cover member undercuts the
+  designated winner by 0.2% (never below cost + 0.3%); after any defection everyone bids honestly for 0, 3 or 10
+  tenders. Cartel of 4 among 12 firms, and all 12 firms; 30 tenders; default cover parameters. Each learning run trains
+  on 500 fresh markets (seeds 70000+) and is tested greedily on 60 other markets (seeds 80000+) against our four
+  detectors at their project thresholds; 3 learning seeds per setting. Baselines on the same test markets: imposed
+  cartel (everyone always complies) and no cartel. Chosen before running; run once;
+  `aamas_upgrade/results/defection.json`.
+- Result (mean over 3 learning runs, range in brackets; baselines in the last two rows). Size 4: no enforcement
+  defection 50% (42 to 54), price 98.3% of estimate, alarm 54% (52 to 58); 3-tender war defection 78% (65 to 92), war
+  63% of tenders, price 98.0%, alarm 28% (23 to 32); 10-tender war defection 81% (71 to 100), war 76%, price 98.0%,
+  alarm 16% (15 to 17). Size 12: no enforcement defection 98% (96 to 99), price 96.1%, alarm 76% (73 to 78); 3-tender
+  war defection 86% (80 to 96), war 73%, price 97.3%, alarm 46% (40 to 52); 10-tender war defection 82% (66 to 92),
+  war 90%, price 97.5%, alarm 24% (22 to 27). Baselines, size 4: imposed cartel price 100.2%, member payoff 0.0081 per
+  tender, alarm 83%; no cartel price 97.9%, payoff 0.0091, alarm 12%. Size 12: imposed cartel price 107.0%, payoff
+  0.0190, alarm 100%; no cartel price 97.2%, payoff 0.0107, alarm 12%. Learners' member payoff: 0.006 to 0.011.
+- Reading: under these incentives the learning members defected in every setting, so the cartel did not hold: the
+  price paid was close to the honest price (the imposed full cartel raised it by about 10%), and member payoffs
+  were close to the honest payoff, far below the imposed full cartel's. Longer price wars lowered how often the
+  detectors alarmed (they make the market look honest) rather than raising compliance: with a 10-tender war the
+  markets were in a war 76 to 90% of the time. With no enforcement the detectors still alarmed on 54 to 76% of
+  markets although the price harm had mostly gone.
+- Limits: the result follows from our payoff split (equal sharing, a winner-takes-all defection) and the enforcement
+  rule; small tabular learners with one learning rate and one discount; no equilibrium analysis of the repeated
+  game; learning runs differ (for example defection 42 to 54% over three seeds with no enforcement); the war share
+  is the same across seeds within a setting because the test markets are the same and defection starts at once;
+  one cover scheme, two sizes, simulated markets, no claim about real cartels.
+

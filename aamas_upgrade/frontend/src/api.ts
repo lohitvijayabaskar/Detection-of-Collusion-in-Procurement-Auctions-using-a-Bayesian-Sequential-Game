@@ -1,4 +1,4 @@
-import type { AgentPolicy, ArmsRaceResult, BuyerResult, ChallengeResult, ExplainResult, Market, Meta, RegulateResult, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
+import type { AgentPolicy, ArmsRaceResult, BuyerResult, ChallengeResult, DefectionResult, ExplainResult, Market, Meta, RegulateResult, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -30,6 +30,7 @@ export const postChallenge = (inflation: number, gap: number) => call<ChallengeR
 export const postExplain = (m: Market) => call<ExplainResult>("/api/explain", { bids: m.bids, estimate: m.estimate, seed: m.seed, checkpoints: false });
 export const postRegulate = (far: number, k: number) => call<RegulateResult>("/api/regulate", { far, k });
 export const postBuyer = (rule: string) => call<BuyerResult>("/api/buyer", { rule });
+export const getDefection = () => call<DefectionResult>("/api/defection");
 export const simulate = (p: SimParams) => call<Market>("/api/simulate", p);
 
 /** Split a server-sent-events buffer into complete events and the unfinished rest. */

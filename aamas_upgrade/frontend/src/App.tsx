@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
-import { getAgent, getArmsRace, getMeta, getScoreboard, getTour, simulate, streamScores } from "./api";
+import { getAgent, getArmsRace, getDefection, getMeta, getScoreboard, getTour, simulate, streamScores } from "./api";
 import AgentScene from "./AgentScene";
 import ArmsRace from "./ArmsRace";
 import Buyer from "./Buyer";
 import Challenge from "./Challenge";
+import Defection from "./Defection";
 import Explain from "./Explain";
 import Regulate from "./Regulate";
 import Bench from "./Bench";
@@ -15,7 +16,7 @@ import Evidence from "./Evidence";
 import { withDefaults } from "./logic";
 import Stage from "./Stage";
 import { currentRun, ghostRun, initialState, reducer, SPEEDS } from "./store";
-import type { AgentPolicy, ArmsRaceResult, Meta, Run, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
+import type { AgentPolicy, ArmsRaceResult, DefectionResult, Meta, Run, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
 
 export const DEFAULT: SimParams = { mechanism: "cover_bidding", n_firms: 12, n_tenders: 30, cost_spread: null, seed: 7, cartel_size: null, cover: null };
 const IDLE_ATTRACT_MS = 45_000;
@@ -41,6 +42,7 @@ export default function App() {
   const [tour, setTour] = useState<Tour | null>(null);
   const [policy, setPolicy] = useState<AgentPolicy | null>(null);
   const [race, setRace] = useState<ArmsRaceResult | null>(null);
+  const [defection, setDefection] = useState<DefectionResult | null>(null);
   const [params, setParams] = useState<SimParams>(DEFAULT);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -65,6 +67,7 @@ export default function App() {
     getTour().then(setTour).catch(() => setTour(null));
     getAgent().then(setPolicy).catch(() => setPolicy(null));
     getArmsRace().then(setRace).catch(() => setRace(null));
+    getDefection().then(setDefection).catch(() => setDefection(null));
   }, []);
 
   const startRun = useCallback(async (p: SimParams) => {
@@ -239,6 +242,7 @@ export default function App() {
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "challenge" } })}>Beat the agent</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "regulate" } })}>Be the regulator</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "buyer" } })}>The buyer&apos;s side</button>
+        <button type="button" className="tab-btn" disabled={!defection} onClick={() => dispatch({ type: "drawer", drawer: { kind: "defection" } })}>Cartel members decide</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "scoreboard" } })}>Scoreboard</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "about" } })}>About and limits</button>
       </header>
@@ -342,6 +346,11 @@ export default function App() {
       {state.drawer?.kind === "challenge" && (
         <Drawer title="Beat the agent" onClose={() => dispatch({ type: "drawer", drawer: null })}>
           <Challenge />
+        </Drawer>
+      )}
+      {state.drawer?.kind === "defection" && defection && (
+        <Drawer title="Cartel members decide" onClose={() => dispatch({ type: "drawer", drawer: null })}>
+          <Defection result={defection} />
         </Drawer>
       )}
       {state.drawer?.kind === "armsrace" && race && (
