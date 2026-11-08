@@ -95,7 +95,7 @@ def first_alarms(market: dict, seed: int, store) -> dict:
         {"bids": market["bids"], "estimate": market["estimate"], "seed": seed}, store
     ):
         if ev["type"] != "checkpoint":
-            continue
+            continue  # skip the screens and done events
         for d in OURS:
             if out[d] is None and ev["scores"][d]["alarm"]:
                 out[d] = ev["tenders"]

@@ -168,14 +168,17 @@ def test_stream_matches_the_batch_checkpoints_and_ends_with_done(client):
     payload = {"bids": m["bids"], "estimate": m["estimate"], "seed": 5}
     batch = client.post("/api/score", json=payload).json()
     ev = _events(client.post("/api/score/stream", json=payload))
-    assert [e["type"] for e in ev] == ["checkpoint"] * 16 + ["done"]  # tenders 10..25
-    assert [e["tenders"] for e in ev[:-1]] == list(range(10, 26))
-    assert all(e["ms"] >= 0 for e in ev[:-1])
-    by_t = {e["tenders"]: e["scores"] for e in ev[:-1]}
+    assert [e["type"] for e in ev] == ["screens"] + ["checkpoint"] * 16 + ["done"]  # tenders 10..25
+    assert ev[0]["screens"] == batch["tender_screens"]["screens"]
+    assert ev[0]["cv_rank"] == batch["tender_screens"]["cv_rank"]
+    cps = ev[1:-1]
+    assert [e["tenders"] for e in cps] == list(range(10, 26))
+    assert all(e["ms"] >= 0 for e in cps)
+    by_t = {e["tenders"]: e["scores"] for e in cps}
     for cp in batch["checkpoints"]:
         assert by_t[cp["tenders"]] == cp["scores"]
     assert by_t[25] == batch["final"]  # the last prefix is the whole market
-    assert set(ev[0]["scores"]) == set(service.DESIGNS)
+    assert set(cps[0]["scores"]) == set(service.DESIGNS)
 
 
 def test_stream_rejects_bad_markets_before_streaming(client):
