@@ -1,0 +1,176 @@
+{
+ "generated_with": {
+  "source_hash": "2043b980db15ffda"
+ },
+ "stories": [
+  {
+   "id": "honest",
+   "title": "An honest market",
+   "caption": "No cartel here. Twelve firms bid against the estimate and none of our four detectors raises an alarm at the end.",
+   "params": {
+    "mechanism": "honest",
+    "seed": 0,
+    "n_firms": 12,
+    "n_tenders": 30
+   },
+   "recorded": {
+    "outcome": "quiet",
+    "alarmed_ours": [],
+    "first_alarm_tender": {
+     "full_gbm": null,
+     "previous": null,
+     "stat_auc": null,
+     "rl_screens": null
+    },
+    "final": {
+     "full_gbm": {
+      "score": 0.1978,
+      "alarm": false
+     },
+     "previous": {
+      "score": 0.1958,
+      "alarm": false
+     },
+     "stat_auc": {
+      "score": 0.298,
+      "alarm": false
+     },
+     "rl_screens": {
+      "score": 0.2375,
+      "alarm": false
+     }
+    }
+   }
+  },
+  {
+   "id": "caught",
+   "title": "A cartel that gets caught",
+   "caption": "Five firms agree on a designated winner and the rest bid just above it. Our four detectors all raise an alarm by the end.",
+   "params": {
+    "mechanism": "cover_bidding",
+    "seed": 1,
+    "n_firms": 12,
+    "n_tenders": 30,
+    "cartel_size": 5
+   },
+   "recorded": {
+    "outcome": "caught",
+    "alarmed_ours": [
+     "full_gbm",
+     "previous",
+     "stat_auc",
+     "rl_screens"
+    ],
+    "first_alarm_tender": {
+     "full_gbm": 10,
+     "previous": 10,
+     "stat_auc": 10,
+     "rl_screens": 10
+    },
+    "final": {
+     "full_gbm": {
+      "score": 0.9587,
+      "alarm": true
+     },
+     "previous": {
+      "score": 0.947,
+      "alarm": true
+     },
+     "stat_auc": {
+      "score": 0.8729,
+      "alarm": true
+     },
+     "rl_screens": {
+      "score": 0.9784,
+      "alarm": true
+     }
+    }
+   }
+  },
+  {
+   "id": "evades",
+   "title": "The same scheme, done carefully",
+   "caption": "A smaller cartel with tiny inflation and tiny cover gaps. At the end none of our four detectors raises an alarm: a careful cartel can slip past. One caveat from the recording: an alarm fired earlier (full_gbm at tender 24) and was gone by the end.",
+   "params": {
+    "mechanism": "cover_bidding",
+    "seed": 149,
+    "n_firms": 12,
+    "n_tenders": 30,
+    "cartel_size": 3,
+    "cover": {
+     "infl_lo": 0.0,
+     "infl_hi": 0.02,
+     "gap_lo": 0.0,
+     "gap_hi": 0.02
+    }
+   },
+   "recorded": {
+    "outcome": "evaded",
+    "alarmed_ours": [],
+    "first_alarm_tender": {
+     "full_gbm": 24,
+     "previous": null,
+     "stat_auc": null,
+     "rl_screens": null
+    },
+    "final": {
+     "full_gbm": {
+      "score": 0.0791,
+      "alarm": false
+     },
+     "previous": {
+      "score": 0.0623,
+      "alarm": false
+     },
+     "stat_auc": {
+      "score": 0.2163,
+      "alarm": false
+     },
+     "rl_screens": {
+      "score": 0.0353,
+      "alarm": false
+     }
+    }
+   }
+  },
+  {
+   "id": "uniform",
+   "title": "Everyone adds the same markup",
+   "caption": "Every firm raises its price by the same share. Without cost data this looks like higher costs, so our detectors stay quiet at the end: an identification limit, not a bug.",
+   "params": {
+    "mechanism": "uniform_markup",
+    "seed": 0,
+    "n_firms": 12,
+    "n_tenders": 30
+   },
+   "recorded": {
+    "outcome": "evaded",
+    "alarmed_ours": [],
+    "first_alarm_tender": {
+     "full_gbm": null,
+     "previous": null,
+     "stat_auc": null,
+     "rl_screens": null
+    },
+    "final": {
+     "full_gbm": {
+      "score": 0.02,
+      "alarm": false
+     },
+     "previous": {
+      "score": 0.0496,
+      "alarm": false
+     },
+     "stat_auc": {
+      "score": 0.1054,
+      "alarm": false
+     },
+     "rl_screens": {
+      "score": 0.0102,
+      "alarm": false
+     }
+    }
+   }
+  }
+ ]
+}

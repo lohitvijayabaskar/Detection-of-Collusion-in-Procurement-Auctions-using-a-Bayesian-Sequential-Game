@@ -7,12 +7,13 @@ call that needs the detectors loads (or fits and caches) them; set DEMO_SHOW_REA
 real-tender scoreboard once the dataset licence has been checked (it is off by default).
 """
 
+import json
 import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -81,6 +82,35 @@ def score(body: ScoreBody):
         return service.score(body.model_dump(), checkpoints=body.checkpoints)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@app.post("/api/score/stream")
+def score_stream(body: ScoreBody):
+    """Server-sent events: one ``checkpoint`` event per tender from the 10th, then ``done``."""
+    try:
+        events = service.score_stream(body.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+    def sse():
+        try:
+            for ev in events:
+                yield "data: " + json.dumps(ev) + "\n\n"
+        except Exception as e:  # keep the stream well formed for the client
+            yield "data: " + json.dumps({"type": "error", "detail": str(e)}) + "\n\n"
+
+    return StreamingResponse(
+        sse(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
+    )
+
+
+@app.get("/api/tour")
+def tour():
+    """The guided-tour runs (see scripts/tools/make_demo_tour.py); 404 if not generated."""
+    path = Path(__file__).resolve().parent / "tour.json"
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="tour.json has not been generated")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 @app.get("/api/scoreboard")

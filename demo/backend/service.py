@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import time
+import warnings
 from dataclasses import dataclass
 
 import numpy as np
@@ -17,9 +19,10 @@ from bidrig.cli import ROOT
 from bidrig.collusion import MECHANISMS
 from bidrig.datasets import FEATURE_VERSION, load_table
 from bidrig.detectors.published_methods import PUBLISHED_DETECTORS
-from bidrig.features import TABLE_FEATURES, market_features
+from bidrig.features import TABLE_FEATURES, market_features, tender_screens
 from bidrig.metrics import threshold_at_far
 from bidrig.models import make_design
+from bidrig.realeval import SCREEN_NAMES
 from bidrig.retrain import OURS
 from bidrig.simulator import MarketSpec, sample_config, simulate_market
 from bidrig.tender_screen import cv_screen_scores
@@ -173,9 +176,8 @@ def get_store(refit: bool = False) -> ModelStore:
     return _STORE
 
 
-def score(payload: dict, store: ModelStore | None = None, checkpoints: bool = True) -> dict:
-    """Score a market given as ``bids`` (T x N with None for no bid) and ``estimate`` (T)."""
-    store = store or get_store()
+def parse_market(payload: dict) -> tuple[np.ndarray, np.ndarray, int]:
+    """Validate a posted market and return (bids, estimate, seed)."""
     bids = np.array([[np.nan if x is None else float(x) for x in row] for row in payload["bids"]])
     est = np.array(payload["estimate"], dtype=float)
     if bids.ndim != 2 or bids.shape[0] != len(est):
@@ -187,18 +189,79 @@ def score(payload: dict, store: ModelStore | None = None, checkpoints: bool = Tr
         raise ValueError("market size outside the demo limits")
     if np.any(bids[~np.isnan(bids)] <= 0) or np.any(est <= 0):
         raise ValueError("bids and estimates must be positive")
-    seed = int(payload.get("seed", 0))
-    final = store.score(_features_row(bids, est, np.random.default_rng([seed, DEMO_STREAM, 1])))
+    return bids, est, int(payload.get("seed", 0))
+
+
+def _clean(values) -> list:
+    return [None if not np.isfinite(x) else float(x) for x in values]
+
+
+def per_tender_screens(bids: np.ndarray) -> dict:
+    """The seven literature screens of each tender's own bids, and the CV rank (1 = tightest)."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        raw = tender_screens(bids)
+    screens = {name: _clean(raw[name]) for name in SCREEN_NAMES}
+    cv = np.array([np.nan if v is None else v for v in screens["cv"]])
+    order = np.argsort(np.where(np.isnan(cv), np.inf, cv), kind="stable")
+    rank = [None] * len(cv)
+    r = 1
+    for i in order:
+        if not np.isnan(cv[i]):
+            rank[int(i)] = r
+            r += 1
+    return {"screens": screens, "cv_rank": rank}
+
+
+def _prefix_scores(store: ModelStore, bids, est, seed: int, t: int) -> dict:
+    """Scores after the first ``t`` tenders (same random stream for every prefix)."""
+    row = _features_row(bids[:t], est[:t], np.random.default_rng([seed, DEMO_STREAM, 1]))
+    return store.score(row)
+
+
+def score(payload: dict, store: ModelStore | None = None, checkpoints: bool = True) -> dict:
+    """Score a market given as ``bids`` (T x N with None for no bid) and ``estimate`` (T)."""
+    store = store or get_store()
+    bids, est, seed = parse_market(payload)
+    n_t = bids.shape[0]
     out = {
-        "final": final,
+        "final": _prefix_scores(store, bids, est, seed, n_t),
         "tender_cv_score": [float(x) for x in cv_screen_scores(bids)],
+        "tender_screens": per_tender_screens(bids),
         "checkpoints": [],
     }
     if checkpoints:
         for t in range(MIN_CHECKPOINT, n_t, 5):
-            row = _features_row(bids[:t], est[:t], np.random.default_rng([seed, DEMO_STREAM, 1]))
-            out["checkpoints"].append({"tenders": t, "scores": store.score(row)})
+            out["checkpoints"].append(
+                {"tenders": t, "scores": _prefix_scores(store, bids, est, seed, t)}
+            )
     return out
+
+
+def score_stream(payload: dict, store: ModelStore | None = None):
+    """Yield one event per tender t >= 10 as it is scored, then a ``done`` event.
+
+    Each event's scores are exactly those of ``score``: the prefix ``bids[:t]`` with the same random
+    stream, so the stream and the batch checkpoints agree. ``ms`` is the server time spent on that
+    prefix. Validation happens before the first yield, so a bad market raises at the call.
+    """
+    store = store or get_store()
+    bids, est, seed = parse_market(payload)
+    n_t = bids.shape[0]
+
+    def events():
+        for t in range(MIN_CHECKPOINT, n_t + 1):
+            t0 = time.perf_counter()
+            scores = _prefix_scores(store, bids, est, seed, t)
+            yield {
+                "type": "checkpoint",
+                "tenders": t,
+                "scores": scores,
+                "ms": round(1000 * (time.perf_counter() - t0), 1),
+            }
+        yield {"type": "done", "tenders": n_t}
+
+    return events()
 
 
 def describe_models(store: ModelStore) -> list[dict]:

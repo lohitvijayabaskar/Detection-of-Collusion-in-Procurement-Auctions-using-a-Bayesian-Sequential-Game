@@ -121,3 +121,80 @@ def test_score_rejects_bad_markets(client):
 def test_real_scoreboard_is_off_unless_enabled(client, monkeypatch):
     monkeypatch.delenv("DEMO_SHOW_REAL", raising=False)
     assert client.get("/api/scoreboard").json()["real"] is None
+
+
+def _market(client, **kw):
+    body = {"mechanism": "price_fixing", "n_firms": 10, "n_tenders": 25, "seed": 5, **kw}
+    return client.post("/api/simulate", json=body).json()
+
+
+def test_score_includes_per_tender_screens_and_cv_rank(client):
+    m = _market(client)
+    r = client.post(
+        "/api/score", json={"bids": m["bids"], "estimate": m["estimate"], "seed": 5}
+    ).json()
+    screens = r["tender_screens"]["screens"]
+    assert set(screens) == {"cv", "skew", "kurt", "rd", "rdalt", "gap", "spread"}
+    assert all(len(v) == 25 for v in screens.values())
+    rank = r["tender_screens"]["cv_rank"]
+    ranked = sorted(x for x in rank if x is not None)
+    assert ranked == list(range(1, len(ranked) + 1))  # 1 = tightest, no ties or gaps
+    tight = [i for i, x in enumerate(rank) if x == 1][0]
+    cvs = [v for v in screens["cv"] if v is not None]
+    assert screens["cv"][tight] == min(cvs)
+
+
+def test_tenders_with_fewer_than_three_bids_have_no_screens(client):
+    m = _market(client)
+    bids = [row[:] for row in m["bids"]]
+    bids[0] = [bids[0][0], bids[0][1]] + [None] * (len(bids[0]) - 2)
+    r = client.post("/api/score", json={"bids": bids, "estimate": m["estimate"], "seed": 5}).json()
+    assert r["tender_screens"]["screens"]["cv"][0] is None
+    assert r["tender_screens"]["cv_rank"][0] is None
+
+
+def _events(resp):
+    assert resp.status_code == 200
+    assert resp.headers["content-type"].startswith("text/event-stream")
+    out = []
+    for block in resp.text.strip().split("\n\n"):
+        assert block.startswith("data: ")
+        out.append(__import__("json").loads(block[len("data: ") :]))
+    return out
+
+
+def test_stream_matches_the_batch_checkpoints_and_ends_with_done(client):
+    m = _market(client)
+    payload = {"bids": m["bids"], "estimate": m["estimate"], "seed": 5}
+    batch = client.post("/api/score", json=payload).json()
+    ev = _events(client.post("/api/score/stream", json=payload))
+    assert [e["type"] for e in ev] == ["checkpoint"] * 16 + ["done"]  # tenders 10..25
+    assert [e["tenders"] for e in ev[:-1]] == list(range(10, 26))
+    assert all(e["ms"] >= 0 for e in ev[:-1])
+    by_t = {e["tenders"]: e["scores"] for e in ev[:-1]}
+    for cp in batch["checkpoints"]:
+        assert by_t[cp["tenders"]] == cp["scores"]
+    assert by_t[25] == batch["final"]  # the last prefix is the whole market
+    assert set(ev[0]["scores"]) == set(service.DESIGNS)
+
+
+def test_stream_rejects_bad_markets_before_streaming(client):
+    assert (
+        client.post(
+            "/api/score/stream", json={"bids": [[1.0] * 8] * 5, "estimate": [1.0] * 5}
+        ).status_code
+        == 422
+    )
+    bad = [[1.0] * 8 for _ in range(25)]
+    bad[0][0] = -1.0
+    assert (
+        client.post("/api/score/stream", json={"bids": bad, "estimate": [1.0] * 25}).status_code
+        == 422
+    )
+
+
+def test_tour_route_reports_a_missing_file_and_serves_a_present_one(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(app_module, "__file__", str(tmp_path / "app.py"))
+    assert client.get("/api/tour").status_code == 404
+    (tmp_path / "tour.json").write_text('{"stories": []}', encoding="utf-8")
+    assert client.get("/api/tour").json() == {"stories": []}
