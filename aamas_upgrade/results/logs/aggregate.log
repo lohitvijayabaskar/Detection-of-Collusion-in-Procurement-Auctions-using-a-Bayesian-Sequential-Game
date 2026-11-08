@@ -1,0 +1,17 @@
+grid small: 5 runs, best setting on the grid edge in 5
+  evasion_vs_original          mean 0.67  min 0.65  max 0.68
+  evasion_after_first_update   mean 0.51  min 0.47  max 0.57
+  evasion_after_last_update    mean 0.43  min 0.35  max 0.53
+  evasion_mean_rounds_2_on     mean 0.43  min 0.39  max 0.49
+  default_after_last           mean 0.08  min 0.03  max 0.13
+  honest_quiet_first           mean 0.87  min 0.80  max 0.88
+  honest_quiet_last            mean 0.68  min 0.57  max 0.75
+grid wide: 3 runs, best setting on the grid edge in 0
+  evasion_vs_original          mean 0.78  min 0.72  max 0.85
+  evasion_after_first_update   mean 0.38  min 0.33  max 0.42
+  evasion_after_last_update    mean 0.24  min 0.17  max 0.32
+  evasion_mean_rounds_2_on     mean 0.29  min 0.22  max 0.35
+  default_after_last           mean 0.17  min 0.10  max 0.23
+  honest_quiet_first           mean 0.84  min 0.78  max 0.90
+  honest_quiet_last            mean 0.68  min 0.65  max 0.72
+wrote C:\Users\Lohit Vijayabaskar\Desktop\Jayati ma'am project-v2\aamas_upgrade\results\arms_race_repeats.json

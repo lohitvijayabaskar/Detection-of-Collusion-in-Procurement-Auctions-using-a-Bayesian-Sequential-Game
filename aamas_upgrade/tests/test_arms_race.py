@@ -170,3 +170,36 @@ def test_the_recorded_result_is_internally_consistent():
     # the regulator's training set grows by exactly the examples it was shown
     sizes = [r["vs_regulator_after_update"]["regulator"]["n_train"] for r in res["rounds"]]
     assert all(b - a == res["config"]["pulls"] for a, b in zip(sizes, sizes[1:]))
+
+
+def test_wide_grid_reaches_forty_percent_and_has_64_arms():
+    arms = arms_race.wide_arms()
+    assert len(arms) == 64
+    assert max(a.inflation for a in arms) == 0.40 and max(a.gap for a in arms) == 0.40
+
+
+def test_seed_shift_moves_every_seed_range_and_is_recorded():
+    base = run(rounds=1, pulls=30)
+    moved = arms_race.run(
+        toy_row,
+        ToyRegulator(),
+        arms_race.RaceConfig(rounds=1, pulls=30, n_heldout=8, seed_shift=300_000),
+    )
+    for k in ("train_start", "cartel_held_out", "honest_held_out"):
+        assert moved["seeds"][k] == base["seeds"][k] + 300_000
+    assert moved["config"]["seed_shift"] == 300_000 and moved["config"]["grid"] == "small"
+
+
+def test_wide_grid_run_records_the_grid_and_needs_more_tries_than_arms():
+    res = arms_race.run(
+        toy_row,
+        ToyRegulator(),
+        arms_race.RaceConfig(rounds=1, pulls=70, n_heldout=6, grid="wide"),
+    )
+    assert res["config"]["grid"] == "wide" and res["config"]["n_arms"] == 64
+    assert len(res["rounds"][0]["arms"]) == 64
+
+
+def test_unknown_grid_is_refused():
+    with pytest.raises(ValueError):
+        arms_race.run(toy_row, ToyRegulator(), arms_race.RaceConfig(rounds=1, pulls=5, grid="huge"))

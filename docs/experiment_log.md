@@ -691,3 +691,30 @@ results/locked_4_rl_screens.{json,md}.
   the cartel never changed its choice, which may reflect the grid, not the cartel; a regulator that also changes
   its features or its detectors was not tried; one scheme, size and market shape; the cartel's reward is a proxy;
   simulated data only; one run, no repeat seeds yet.
+
+## IMP-11: arms race repeated over seeds and on a wider grid (2026-11-08)
+
+- Design: same loop as IMP-10 (`aamas_upgrade/arms_race.py`), now with a `grid` option (5x5 as before, or 8x8 over
+  5 to 40 % for both knobs, 64 settings) and a `seed_shift` that moves training, cartel held-out and honest
+  held-out seeds together (multiples of 100,000, so repeats never overlap). Batch: `aamas_upgrade/run_repeats.sh`;
+  combined by `aamas_upgrade/aggregate_repeats.py` into `aamas_upgrade/results/arms_race_repeats.json`. 5x5: the
+  IMP-10 run plus 4 new seeds, 6 rounds x 250 tries. 8x8: 3 seeds, 6 rounds x 400 tries. Chosen before running; no run
+  was dropped or rerun. Every run starts from the same initial regulator, so repeats vary the cartel's search and the
+  test markets, not the regulator's fitting.
+- Result, 5x5 (5 runs, mean with range over runs): learned-cartel evasion of fresh markets 67% (65 to 68%)
+  against the original regulator, 51% (47 to 57%) after the first retraining, 43% (35 to 53%) after the last; mean of
+  rounds 2 to 6 43% (39 to 49%). Default cartel after the last update 8% (3 to 13%). Honest markets with no alarm 87%
+  (80 to 88%) at first, 68% (57 to 75%) at the end. The cartel's best setting was on the grid edge in 5 of 5 runs.
+- Result, 8x8 (3 runs): evasion 78% (72 to 85%) against the original regulator, 38% (33 to 42%) after the first
+  retraining, 24% (17 to 32%) after the last; rounds 2 to 6 29% (22 to 35%). Default cartel 17% (10 to 23%) at the
+  end. Honest no-alarm 84% (78 to 90%) at first, 68% (65 to 72%) at the end. The best setting was inside the grid
+  (not on the edge) in 3 of 3 runs, at inflation 30 to 35 % and gap 25 to 30 %.
+- Reading: the roughly 40 % evasion floor of IMP-10 repeats on the 5x5 grid (35 to 53 % over five runs), but it is
+  partly a grid effect: on the wider grid the retrained regulator held the cartel to about 24 %. We did not test why;
+  one possible reason is that the 8x8 runs show the regulator many more varied cartel examples (more
+  tries, more settings), but that is a guess. Retraining costs honest-market quiet in both grids (about 87 and 84 % down
+  to 68 %). With only 3 wide runs the range (17 to 32 %) is wide, and runs on the two grids use different cartel
+  options, so the two evasion levels are not a like-for-like comparison.
+- Limits: the regulator's fitting is not varied across repeats; one scheme, size and market shape; 60 held-out markets
+  per rate (about 6 points standard error); the cartel's reward is a proxy; the default cartel on the 8x8 runs
+  evades more (17 %) than on 5x5 (8 %), unexplained; simulated data only.

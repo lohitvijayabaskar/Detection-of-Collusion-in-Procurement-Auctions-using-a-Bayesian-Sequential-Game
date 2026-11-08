@@ -63,12 +63,27 @@ def rates(reg: Regulator, rows: np.ndarray) -> float:
     return float(np.mean(reg.evaded(rows)))
 
 
+WIDE_LEVELS = (0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40)
+
+
+def wide_arms() -> list[agent.Arm]:
+    """An 8 x 8 grid that reaches 40 % for both knobs (the original grid stops at 25 %)."""
+    return [agent.Arm(i, g) for i in WIDE_LEVELS for g in WIDE_LEVELS]
+
+
+GRIDS = {"small": agent.all_arms, "wide": wide_arms}
+
+
 @dataclass
 class RaceConfig:
     rounds: int = 5
     pulls: int = 200
     n_heldout: int = 60
     explore: float = agent.EXPLORE
+    grid: str = "small"
+    seed_shift: int = (
+        0  # added to every seed base; use multiples of 100_000 so repeats never overlap
+    )
 
 
 def run(
@@ -82,13 +97,18 @@ def run(
         raise ValueError(
             "too many rounds or tries: training markets would reach the held-out seed range"
         )
-    arms = agent.all_arms()
+    if cfg.grid not in GRIDS:
+        raise ValueError(f"unknown grid {cfg.grid!r}")
+    arms = GRIDS[cfg.grid]()
+    train0, held0, honest0 = (
+        TRAIN_SEED0 + cfg.seed_shift,
+        CARTEL_HELD_SEED0 + cfg.seed_shift,
+        HONEST_SEED0 + cfg.seed_shift,
+    )
     default_rows = np.array(
-        [make_row(agent.default_params(CARTEL_HELD_SEED0 + i)) for i in range(cfg.n_heldout)]
+        [make_row(agent.default_params(held0 + i)) for i in range(cfg.n_heldout)]
     )
-    honest_rows = np.array(
-        [make_row(honest_params(HONEST_SEED0 + i)) for i in range(cfg.n_heldout)]
-    )
+    honest_rows = np.array([make_row(honest_params(honest0 + i)) for i in range(cfg.n_heldout)])
     rounds = []
     for r in range(cfg.rounds):
         collected: list[Row] = []
@@ -99,12 +119,10 @@ def run(
             return bool(reg.evaded(row[None, :])[0])
 
         learned = agent.learn(
-            evade, cfg.pulls, TRAIN_SEED0 + r * ROUND_STRIDE, arms, explore=cfg.explore
+            evade, cfg.pulls, train0 + r * ROUND_STRIDE, arms, explore=cfg.explore
         )
         best = arms[learned["best"]]
-        best_rows = np.array(
-            [make_row(best.params(CARTEL_HELD_SEED0 + i)) for i in range(cfg.n_heldout)]
-        )
+        best_rows = np.array([make_row(best.params(held0 + i)) for i in range(cfg.n_heldout)])
         before = {
             "regulator": regulator.snapshot(),
             "learned_cartel_evasion": rates(regulator, best_rows),
@@ -145,12 +163,15 @@ def run(
             "n_heldout": cfg.n_heldout,
             "explore": cfg.explore,
             "far": FAR,
+            "grid": cfg.grid,
+            "n_arms": len(arms),
+            "seed_shift": cfg.seed_shift,
         },
         "seeds": {
-            "train_start": TRAIN_SEED0,
+            "train_start": train0,
             "round_stride": ROUND_STRIDE,
-            "cartel_held_out": CARTEL_HELD_SEED0,
-            "honest_held_out": HONEST_SEED0,
+            "cartel_held_out": held0,
+            "honest_held_out": honest0,
         },
         "rounds": rounds,
     }

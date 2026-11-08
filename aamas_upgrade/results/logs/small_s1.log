@@ -1,0 +1,13 @@
+[  183s] round 1: cartel 0.25/0.25 evades 0.65 -> 0.57 after the update; honest no-alarm 0.88 -> 0.85
+[  299s] round 2: cartel 0.15/0.25 evades 0.53 -> 0.43 after the update; honest no-alarm 0.85 -> 0.77
+[  409s] round 3: cartel 0.25/0.25 evades 0.53 -> 0.45 after the update; honest no-alarm 0.77 -> 0.72
+[  526s] round 4: cartel 0.25/0.25 evades 0.45 -> 0.52 after the update; honest no-alarm 0.72 -> 0.73
+[  780s] round 5: cartel 0.25/0.25 evades 0.52 -> 0.52 after the update; honest no-alarm 0.73 -> 0.78
+[ 1099s] round 6: cartel 0.25/0.25 evades 0.52 -> 0.52 after the update; honest no-alarm 0.78 -> 0.75
+{'round': 1, 'cartel_evasion_vs_current': 0.65, 'cartel_evasion_after_update': 0.5666666666666667, 'default_evasion_after_update': 0.13333333333333333, 'honest_no_alarm_after_update': 0.85}
+{'round': 2, 'cartel_evasion_vs_current': 0.5333333333333333, 'cartel_evasion_after_update': 0.43333333333333335, 'default_evasion_after_update': 0.1, 'honest_no_alarm_after_update': 0.7666666666666667}
+{'round': 3, 'cartel_evasion_vs_current': 0.5333333333333333, 'cartel_evasion_after_update': 0.45, 'default_evasion_after_update': 0.1, 'honest_no_alarm_after_update': 0.7166666666666667}
+{'round': 4, 'cartel_evasion_vs_current': 0.45, 'cartel_evasion_after_update': 0.5166666666666667, 'default_evasion_after_update': 0.11666666666666667, 'honest_no_alarm_after_update': 0.7333333333333333}
+{'round': 5, 'cartel_evasion_vs_current': 0.5166666666666667, 'cartel_evasion_after_update': 0.5166666666666667, 'default_evasion_after_update': 0.08333333333333333, 'honest_no_alarm_after_update': 0.7833333333333333}
+{'round': 6, 'cartel_evasion_vs_current': 0.5166666666666667, 'cartel_evasion_after_update': 0.5166666666666667, 'default_evasion_after_update': 0.08333333333333333, 'honest_no_alarm_after_update': 0.75}
+wrote aamas_upgrade\results\repeats\small_s1.json
