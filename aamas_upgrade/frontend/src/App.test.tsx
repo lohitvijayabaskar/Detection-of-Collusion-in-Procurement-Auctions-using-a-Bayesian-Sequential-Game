@@ -327,3 +327,13 @@ describe("App: beat the agent", () => {
     expect(screen.getByText(/You are the cartel/)).toBeInTheDocument();
   });
 });
+
+describe("App: be the regulator", () => {
+  it("opens the regulator drawer from the masthead", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: "Open the first tender" });
+    fireEvent.click(screen.getByRole("button", { name: "Be the regulator" }));
+    expect(screen.getByRole("dialog", { name: "Be the regulator" })).toBeInTheDocument();
+    expect(screen.getByText(/You are the regulator/)).toBeInTheDocument();
+  });
+});

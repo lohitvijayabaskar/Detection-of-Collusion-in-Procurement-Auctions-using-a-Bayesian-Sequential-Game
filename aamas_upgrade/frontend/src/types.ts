@@ -179,3 +179,28 @@ export interface ExplainResult {
   detectors: Record<string, ExplainDetector>;
   reference_markets: string;
 }
+
+export interface RegulateKind {
+  n: number;
+  acted: number;
+  rate: number | null;
+}
+export interface RegulatePlay {
+  far: number;
+  k: number;
+  by_kind: Record<string, RegulateKind>;
+  net: number;
+}
+export interface RegulateCurvePoint {
+  far: number;
+  k: number;
+  honest: number | null;
+  default_cartel: number | null;
+  learned_cartel: number | null;
+  net: number;
+}
+export interface RegulateResult extends RegulatePlay {
+  preset: RegulatePlay;
+  curve: RegulateCurvePoint[];
+  detectors: string[];
+}

@@ -140,3 +140,74 @@ def explain(body: ScoreBody):
         return run_explain(body.model_dump())
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+# ---- "Be the regulator": the visitor sets the false-alarm level and how many detectors must agree ----
+
+from aamas_upgrade import regulate as regulate_mod  # noqa: E402
+
+REG_SEED0 = {"honest": 9000, "default_cartel": 9100, "learned_cartel": 9200}
+REG_MARKETS = 20  # per kind
+_REG_DATA = None
+
+
+def calib_rows():
+    return load_table(0, "calib").X
+
+
+def _learned_cover() -> dict:
+    policy = RESULTS.parent.parent / "demo" / "backend" / "agent_policy.json"
+    return json.loads(policy.read_text(encoding="utf-8"))["best_params"]
+
+
+def regulation_data() -> dict:
+    """Scores of our four detectors on fixed honest, default-cartel and learned-cartel markets, and on the honest
+    calibration markets. Built once (the markets are simulated and scored on the first request)."""
+    global _REG_DATA
+    if _REG_DATA is not None:
+        return _REG_DATA
+    store = service.get_store()
+    rows, kinds = [], []
+    for kind, seed0 in REG_SEED0.items():
+        for i in range(REG_MARKETS):
+            seed = seed0 + i
+            if kind == "honest":
+                params = {
+                    "mechanism": "honest",
+                    "n_firms": agent_mod.N_FIRMS,
+                    "n_tenders": agent_mod.N_TENDERS,
+                    "seed": seed,
+                }
+            elif kind == "default_cartel":
+                params = agent_mod.default_params(seed)
+            else:
+                params = {**agent_mod.default_params(seed), "cover": _learned_cover()}
+            market = service.simulate(service.SimRequest(**params))
+            res = service.score(
+                {"bids": market["bids"], "estimate": market["estimate"], "seed": seed},
+                store,
+                checkpoints=False,
+            )["final"]
+            rows.append([res[d]["score"] for d in service.OURS])
+            kinds.append(kind)
+    calib = calib_rows()
+    calib_scores = np.column_stack([store.models[d].score(calib) for d in service.OURS])
+    _REG_DATA = {"scores": np.array(rows), "kinds": kinds, "calib": calib_scores}
+    return _REG_DATA
+
+
+class RegulateBody(BaseModel):
+    far: float = Field(..., gt=0.0, le=0.3, description="false-alarm level of each detector")
+    k: int = Field(..., ge=1, le=4, description="detectors that must alarm before acting")
+
+
+@app.post("/api/regulate")
+def regulate(body: RegulateBody):
+    d = regulation_data()
+    out = regulate_mod.play(d["scores"], d["kinds"], d["calib"], body.far, body.k)
+    out["preset"] = regulate_mod.play(
+        d["scores"], d["kinds"], d["calib"], regulate_mod.PRESET["far"], regulate_mod.PRESET["k"]
+    )
+    out["curve"] = regulate_mod.curve(d["scores"], d["kinds"], d["calib"])
+    out["detectors"] = list(service.OURS)
+    return out

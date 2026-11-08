@@ -5,6 +5,7 @@ import AgentScene from "./AgentScene";
 import ArmsRace from "./ArmsRace";
 import Challenge from "./Challenge";
 import Explain from "./Explain";
+import Regulate from "./Regulate";
 import Bench from "./Bench";
 import { buildBeats } from "./choreography";
 import { Timeline, Tape, Transport } from "./Dock";
@@ -235,6 +236,7 @@ export default function App() {
         <button type="button" className="tab-btn" disabled={!policy} onClick={() => dispatch({ type: "drawer", drawer: { kind: "agent" } })}>The cartel learns</button>
         <button type="button" className="tab-btn" disabled={!race} onClick={() => dispatch({ type: "drawer", drawer: { kind: "armsrace" } })}>The arms race</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "challenge" } })}>Beat the agent</button>
+        <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "regulate" } })}>Be the regulator</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "scoreboard" } })}>Scoreboard</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "about" } })}>About and limits</button>
       </header>
@@ -323,6 +325,11 @@ export default function App() {
               void startRun(p);
             }}
           />
+        </Drawer>
+      )}
+      {state.drawer?.kind === "regulate" && (
+        <Drawer title="Be the regulator" onClose={() => dispatch({ type: "drawer", drawer: null })}>
+          <Regulate />
         </Drawer>
       )}
       {state.drawer?.kind === "challenge" && (

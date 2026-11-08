@@ -1,4 +1,4 @@
-import type { AgentPolicy, ArmsRaceResult, DetScore, ExplainResult, Market, Meta, Run, Scores, TenderScreens } from "../types";
+import type { AgentPolicy, ArmsRaceResult, DetScore, ExplainResult, Market, Meta, RegulateResult, Run, Scores, TenderScreens } from "../types";
 
 export const DETECTORS = ["full_gbm", "previous", "stat_auc", "rl_screens", "pub:variance_screen", "pub:benford"];
 
@@ -147,5 +147,28 @@ export function makeExplain(name = "full_gbm"): ExplainResult {
         ],
       },
     },
+  };
+}
+
+export function makeRegulate(): RegulateResult {
+  const play = (acts: [number, number, number], net: number) => ({
+    far: 0.05,
+    k: 1,
+    net,
+    by_kind: {
+      honest: { n: 20, acted: acts[0], rate: acts[0] / 20 },
+      default_cartel: { n: 20, acted: acts[1], rate: acts[1] / 20 },
+      learned_cartel: { n: 20, acted: acts[2], rate: acts[2] / 20 },
+    },
+  });
+  return {
+    ...play([3, 18, 9], 24),
+    preset: play([4, 19, 12], 27),
+    curve: [
+      { far: 0.01, k: 4, honest: 0, default_cartel: 0.5, learned_cartel: 0.1, net: 12 },
+      { far: 0.05, k: 1, honest: 0.2, default_cartel: 0.95, learned_cartel: 0.6, net: 27 },
+      { far: 0.2, k: 1, honest: 0.5, default_cartel: 1, learned_cartel: 0.9, net: 26 },
+    ],
+    detectors: ["full_gbm", "previous", "stat_auc", "rl_screens"],
   };
 }
