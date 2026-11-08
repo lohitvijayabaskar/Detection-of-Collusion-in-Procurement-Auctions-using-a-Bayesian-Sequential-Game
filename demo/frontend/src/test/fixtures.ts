@@ -1,4 +1,4 @@
-import type { DetScore, Market, Meta, ScoreResult, Scores } from "../types";
+import type { DetScore, Market, Meta, Run, Scores, TenderScreens } from "../types";
 
 export const DETECTORS = ["full_gbm", "previous", "stat_auc", "rl_screens", "pub:variance_screen", "pub:benford"];
 
@@ -15,10 +15,10 @@ export const META: Meta = {
   real_scoreboard_enabled: false,
 };
 
-export function makeScores(alarms: string[]): Scores {
+export function makeScores(alarms: string[], score = 0.1): Scores {
   const out: Scores = {};
   for (const d of DETECTORS) {
-    const s: DetScore = { score: alarms.includes(d) ? 0.9 : 0.1, threshold: 0.5, alarm: alarms.includes(d) };
+    const s: DetScore = { score: alarms.includes(d) ? 0.9 : score, threshold: 0.5, alarm: alarms.includes(d) };
     out[d] = s;
   }
   return out;
@@ -44,12 +44,35 @@ export function makeMarket(opts: { collusive: boolean; n?: number; firms?: numbe
   };
 }
 
-export function makeResult(n: number, finalAlarms: string[], checkpointAlarms: string[] = []): ScoreResult {
-  const checkpoints = [];
-  for (let t = 10; t < n; t += 5) checkpoints.push({ tenders: t, scores: makeScores(checkpointAlarms) });
+export function makeScreens(n: number): TenderScreens {
+  const cv = Array.from({ length: n }, (_, i) => 0.05 + i * 0.01);
   return {
-    final: makeScores(finalAlarms),
-    tender_cv_score: Array.from({ length: n }, (_, i) => -(i + 1) / n),
-    checkpoints,
+    screens: { cv, gap: cv.map((v) => v * 2), rd: cv.map((v) => v * 3), skew: cv, kurt: cv, rdalt: cv, spread: cv },
+    cv_rank: Array.from({ length: n }, (_, i) => i + 1),
+  };
+}
+
+/** A run with scores for tenders 10..n; `finalAlarms` alarm at the last tender, `earlyAlarms` before it. */
+export function makeRun(
+  opts: { id?: number; n?: number; collusive?: boolean; finalAlarms?: string[]; earlyAlarms?: string[]; withScores?: boolean; done?: boolean } = {},
+): Run {
+  const n = opts.n ?? 25;
+  const scores: Record<number, Scores> = {};
+  const ms: Record<number, number> = {};
+  if (opts.withScores !== false) {
+    for (let t = 10; t <= n; t++) {
+      scores[t] = makeScores(t === n ? (opts.finalAlarms ?? []) : (opts.earlyAlarms ?? []));
+      ms[t] = 100 + t;
+    }
+  }
+  return {
+    id: opts.id ?? 1,
+    params: { mechanism: "cover_bidding", n_firms: 8, n_tenders: n, cost_spread: null, seed: 7, cartel_size: null, cover: null },
+    market: makeMarket({ collusive: opts.collusive ?? true, n }),
+    screens: makeScreens(n),
+    scores,
+    ms,
+    done: opts.done ?? true,
+    error: null,
   };
 }

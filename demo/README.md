@@ -6,8 +6,8 @@ Plan and timeline: `docs/aamas_demo_plan.md`. Stack chosen on 2026-11-03: FastAP
 
 | part | state |
 |---|---|
-| Backend (`demo/backend/`) | built and tested (`tests/test_demo_api.py`, 12 tests) |
-| Frontend (`demo/frontend/`) | built: React 18 + TypeScript + Vite + Recharts; type-checks, builds, was run end to end in a browser, and has 42 automated tests (`npm test`) |
+| Backend (`demo/backend/`) | built and tested (`tests/test_demo_api.py` 17 tests, `tests/test_demo_tour.py` 3 tests) |
+| Frontend (`demo/frontend/`) | rebuilt as "the auction desk": React 18 + TypeScript + Vite, no chart library; 103 automated tests (`npm test`); looked at in a browser; milestones M0 to M6 partly met, M7 not done (see `FRONTEND_LOOPCODE_README.md`, log at the end) |
 
 ## Run the backend
 
@@ -26,7 +26,9 @@ them in `demo/models/store.joblib` (about 14 s once, 3.4 MB; gitignored). The ca
 | `GET /api/health` | liveness |
 | `GET /api/meta` | mechanisms, size limits, cartel parameters, detectors (ours / credited published) |
 | `POST /api/simulate` | build a market: mechanism, firms (6-30), tenders (20-60), cost spread, seed, cartel size, cover parameters; returns public data plus the hidden truth |
-| `POST /api/score` | every detector's score, threshold and alarm for a market, scores after each 5 tenders (for the replay), and a per-tender CV-screen score |
+| `POST /api/score` | every detector's score, threshold and alarm for a market, scores after each 5 tenders, the seven per-tender screens with the CV rank, and a per-tender CV-screen score |
+| `POST /api/score/stream` | server-sent events: a `screens` event, then one `checkpoint` event (scores for tenders 1..t, with server `ms`) per tender from the 10th, then `done`; equals the batch checkpoints |
+| `GET /api/tour` | the guided-tour stories from `demo/backend/tour.json` (generate or verify with `scripts/tools/make_demo_tour.py [--verify]`) |
 | `GET /api/scoreboard` | simulated macro AUC from `results/`; the real-tender table is returned only if `DEMO_SHOW_REAL=1` (off until the dataset licence is checked) |
 
 Measured on this machine: scoring one 30-tender market with its checkpoints takes about 1.3 to 1.6 s.
@@ -38,26 +40,29 @@ cd demo/frontend
 npm install                  # once; about 80 MB in node_modules (gitignored)
 npm run dev                  # http://localhost:5173, proxies /api to the backend on port 8000
 npm run build                # type-check and build to demo/frontend/dist
-npm test                     # 42 tests: vitest + Testing Library (jsdom); the API is mocked, charts are not pixel-checked
+npm test                     # 103 tests: vitest + Testing Library (jsdom); the API is mocked, drawing is checked through the DOM, not pixels
 ```
 
 After `npm run build`, `uvicorn demo.backend.app:app --port 8000` also serves the built app at
 `http://localhost:8000/`, so the demo runs from one process with no Node needed on the demo machine.
 
-Scenes built: run a market (tender-by-tender replay, reveal the cartel, detector scores and alarm
-timeline, per-tender CV screen), play the cartel (cartel size and cover-bid sliders, a run log and an
-evasion banner), scoreboard (simulated macro AUC from `results/`; real tenders opt-in), and about and
-limits. Scene 4 (be the regulator) is not built.
+The screen is one stage, not tabs. Each tender plays as events: the estimate is posted, sealed bids fly
+from the firm lanes and open, the lowest bid is ranked and ringed, the tender's own screens update, and every
+detector instrument takes the tender in (reading, then a needle on the real score against its alarm line, an
+ALARM stamp, or quiet). Also: a tape, an alarm timeline, speeds 0.5x to 4x, scrubbing, the regulator's lens,
+hover and pin, detector, scoreboard and about drawers, play the cartel (re-runs the market over a ghost of the
+previous run), a guided tour and booth mode (`?booth=1`). Scene 4 (be the regulator) is not built.
 
-Frontend tests cover: the pure logic (`src/logic.ts`: checkpoint choice, cartel bands, axis ticks, CV flagging,
-run-banner states), the API client (request shape, error messages), the controls (visibility rules, resets,
-clamping), the app flow (run, banners, reveal, scrub, playback with fake timers, errors, run log) and the
-scoreboard (real tenders withheld unless the backend enables them). A quick mutation check (breaking the banner
-logic and the initial replay position) made 3 tests fail. Not covered: chart rendering, layout and the real
-backend together (checked by hand in a browser).
+Frontend tests cover: the playback scheduler and the store (pure), the API client including SSE parsing, the
+stage geometry and what is drawn at each moment of a tender, the bench states, the transport, tape and timeline,
+the drawers and setup sheet, the evidence strip, the error boundary, and the app flow with fake timers (play,
+pause, speed, keyboard, tour). A mutation check earlier made tests fail when the banner logic and the initial
+replay position were broken. Not covered: pixel appearance, measured frame rate, contrast, reduced motion and
+the real backend together (the last was checked by hand in a browser; that is how a crash in the setup sheet
+with tour parameters was found).
 
 Known issues: `npm audit` reports two issues in the dev-time tooling (esbuild and vite 5 dev server;
-fixing needs a breaking vite upgrade); the production bundle is 561 kB (160 kB gzipped).
+fixing needs a breaking vite upgrade); the production bundle is 184 kB (60 kB gzipped).
 
 ## Honesty rules
 

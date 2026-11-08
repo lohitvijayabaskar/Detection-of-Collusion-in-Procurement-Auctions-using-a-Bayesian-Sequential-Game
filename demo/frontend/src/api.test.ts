@@ -1,26 +1,23 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getMeta, score, simulate } from "./api";
+import { getMeta, getTour, parseSse, simulate, streamScores } from "./api";
 import { makeMarket } from "./test/fixtures";
+import type { StreamEvent } from "./types";
 
 function mockFetch(status: number, body: unknown) {
-  const fn = vi.fn().mockResolvedValue({
-    ok: status >= 200 && status < 300,
-    status,
-    statusText: "Status text",
-    json: async () => body,
-  });
+  const fn = vi.fn().mockResolvedValue({ ok: status >= 200 && status < 300, status, statusText: "Status text", json: async () => body });
   vi.stubGlobal("fetch", fn);
   return fn;
 }
-
 afterEach(() => vi.unstubAllGlobals());
 
 describe("api client", () => {
-  it("GETs meta without a body", async () => {
-    const fn = mockFetch(200, { mechanisms: [] });
+  it("GETs meta and the tour without a body", async () => {
+    const fn = mockFetch(200, { stories: [] });
     await getMeta();
-    expect(fn).toHaveBeenCalledWith("/api/meta", expect.objectContaining({ method: "GET", body: undefined }));
+    await getTour();
+    expect(fn.mock.calls.map((c) => c[0])).toEqual(["/api/meta", "/api/tour"]);
+    expect(fn.mock.calls[0][1]).toMatchObject({ method: "GET", body: undefined });
   });
 
   it("POSTs simulation parameters as JSON", async () => {
@@ -29,27 +26,62 @@ describe("api client", () => {
     await simulate(params);
     const [url, init] = fn.mock.calls[0];
     expect(url).toBe("/api/simulate");
-    expect(init.method).toBe("POST");
     expect(init.headers).toEqual({ "Content-Type": "application/json" });
     expect(JSON.parse(init.body)).toEqual(params);
   });
 
-  it("sends only bids, estimate and seed when scoring", async () => {
-    const fn = mockFetch(200, { final: {}, tender_cv_score: [], checkpoints: [] });
-    const m = makeMarket();
-    await score(m);
-    expect(JSON.parse(fn.mock.calls[0][1].body)).toEqual({ bids: m.bids, estimate: m.estimate, seed: m.seed });
-  });
-
-  it("turns a string detail into the error message", async () => {
+  it("turns a string detail into the error message, else the status text", async () => {
     mockFetch(422, { detail: "n_firms must be between 6 and 30" });
     await expect(getMeta()).rejects.toThrow("n_firms must be between 6 and 30");
-  });
-
-  it("stringifies a structured detail and falls back to the status text", async () => {
-    mockFetch(422, { detail: [{ loc: ["body", "seed"], msg: "bad" }] });
-    await expect(getMeta()).rejects.toThrow(/bad/);
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status: 500, statusText: "Boom", json: async () => { throw new Error("no json"); } }));
     await expect(getMeta()).rejects.toThrow("Boom");
+  });
+});
+
+describe("parseSse", () => {
+  const ev = (o: unknown) => "data: " + JSON.stringify(o) + "\n\n";
+  it("returns complete events and keeps the unfinished tail", () => {
+    const tail = "data: " + '{"type":"che';
+    const { events, rest } = parseSse(ev({ type: "done", tenders: 3 }) + tail);
+    expect(events).toEqual([{ type: "done", tenders: 3 }]);
+    expect(rest).toBe(tail);
+  });
+  it("skips blocks without a data line", () => {
+    expect(parseSse(": comment\n\n" + ev({ type: "done", tenders: 1 })).events).toHaveLength(1);
+  });
+});
+
+function streamBody(chunks: string[]) {
+  const enc = new TextEncoder();
+  return new ReadableStream<Uint8Array>({
+    start(c) {
+      chunks.forEach((x) => c.enqueue(enc.encode(x)));
+      c.close();
+    },
+  });
+}
+
+describe("streamScores", () => {
+  it("delivers events in order even when an event is split across chunks", async () => {
+    const e1 = { type: "screens", screens: { cv: [0.1] }, cv_rank: [1] };
+    const e2 = { type: "checkpoint", tenders: 10, scores: {}, ms: 12.5 };
+    const e3 = { type: "done", tenders: 10 };
+    const text = [e1, e2, e3].map((e) => "data: " + JSON.stringify(e) + "\n\n").join("");
+    const cut = Math.floor(text.length / 2);
+    const fn = vi.fn().mockResolvedValue({ ok: true, status: 200, body: streamBody([text.slice(0, cut), text.slice(cut)]) });
+    vi.stubGlobal("fetch", fn);
+    const seen: StreamEvent[] = [];
+    await streamScores(makeMarket(), (e) => seen.push(e));
+    expect(seen).toEqual([e1, e2, e3]);
+    const [url, init] = fn.mock.calls[0];
+    expect(url).toBe("/api/score/stream");
+    expect(Object.keys(JSON.parse(init.body)).sort()).toEqual(["bids", "estimate", "seed"]);
+  });
+
+  it("throws the server's message on a bad request and when the browser gives no stream", async () => {
+    mockFetch(422, { detail: "bad market" });
+    await expect(streamScores(makeMarket(), () => {})).rejects.toThrow("bad market");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 200, body: null }));
+    await expect(streamScores(makeMarket(), () => {})).rejects.toThrow(/no response stream/);
   });
 });

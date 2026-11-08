@@ -1,14 +1,6 @@
-import type { ScoreResult, Scores } from "./types";
+import type { Run, Scores, SimParams } from "./types";
 
 export const OURS = ["full_gbm", "previous", "stat_auc", "rl_screens"];
-
-/** Scores to show after `t` tenders: the final ones at the end, else the latest checkpoint at or before t. */
-export function currentScores(result: ScoreResult, t: number, n: number): { scores: Scores | null; at: number } {
-  if (t >= n) return { scores: result.final, at: n };
-  let best: { tenders: number; scores: Scores } | null = null;
-  for (const c of result.checkpoints) if (c.tenders <= t) best = c;
-  return best ? { scores: best.scores, at: best.tenders } : { scores: null, at: 0 };
-}
 
 /** Runs of consecutive tenders where the cartel acted, as x-ranges on the half-integer grid, up to tender t. */
 export function activeBands(active: boolean[], t: number): { from: number; to: number }[] {
@@ -22,21 +14,58 @@ export function activeBands(active: boolean[], t: number): { from: number; to: n
   return bands;
 }
 
-/** x-axis ticks: tender 1, then every fifth tender up to n. */
-export function tickMarks(n: number): number[] {
-  return [1, ...Array.from({ length: Math.floor(n / 5) }, (_, i) => (i + 1) * 5)];
-}
-
-/** Per-tender suspicion bars (1 = tightest bids in the market); the tightest tenth of tenders (rounded up), judged over all tenders, is flagged. */
-export function cvSeries(scores: number[], t: number): { tender: number; v: number; flagged: boolean }[] {
-  const sorted = [...scores].sort((a, b) => a - b);
-  const cut = sorted[sorted.length - Math.ceil(sorted.length / 10)];
-  return scores.slice(0, Math.min(t, scores.length)).map((v, i) => ({ tender: i + 1, v: 1 + v, flagged: v >= cut }));
-}
-
 export type BannerState = "evaded" | "caught" | "honest_quiet" | "false_alarm";
 
 export function bannerState(collusive: boolean, caughtOurs: number): BannerState {
   if (collusive) return caughtOurs === 0 ? "evaded" : "caught";
   return caughtOurs === 0 ? "honest_quiet" : "false_alarm";
+}
+
+export interface TapeLine {
+  tender: number;
+  kind: "tender" | "alarm" | "clear";
+  text: string;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** The tape for tenders 1..upTo: one line per tender, plus a line when one of our detectors changes its mind. */
+export function tapeLines(run: Run, upTo: number): TapeLine[] {
+  const m = run.market;
+  const lines: TapeLine[] = [];
+  let prev: Scores | null = null;
+  for (let i = 0; i < Math.min(upTo, m.n_tenders); i++) {
+    const row = m.bids[i];
+    const present = row.map((b, j) => ({ j, r: b === null ? null : b / m.estimate[i] })).filter((x) => x.r !== null) as { j: number; r: number }[];
+    const low = present.reduce((a, b) => (b.r < a.r ? b : a), present[0]);
+    const w = m.winners[i];
+    lines.push({
+      tender: i + 1,
+      kind: "tender",
+      text: `T${pad(i + 1)}  estimate ${m.estimate[i].toFixed(1)}  ${present.length} bids  low F${low ? low.j + 1 : "-"} ${low ? low.r.toFixed(3) : ""}  winner F${w + 1}`,
+    });
+    const sc = run.scores[i + 1];
+    if (sc) {
+      for (const d of OURS) {
+        const now = sc[d]?.alarm;
+        const before = prev?.[d]?.alarm ?? false;
+        if (now && !before) lines.push({ tender: i + 1, kind: "alarm", text: `      ALARM  ${d}  ${sc[d].score.toFixed(3)} over ${sc[d].threshold.toFixed(3)}` });
+        if (!now && before) lines.push({ tender: i + 1, kind: "clear", text: `      clear  ${d}  ${sc[d].score.toFixed(3)} under ${sc[d].threshold.toFixed(3)}` });
+      }
+      prev = sc;
+    }
+  }
+  return lines;
+}
+
+/** First tender at which any of our four detectors alarmed (null if none). */
+export function firstAlarm(run: Run): number | null {
+  const ts = Object.keys(run.scores).map(Number).sort((a, b) => a - b);
+  for (const t of ts) if (OURS.some((d) => run.scores[t][d]?.alarm)) return t;
+  return null;
+}
+
+/** Fill the optional simulation parameters a server file may leave out (a tour story, for example) with null. */
+export function withDefaults(p: Partial<SimParams> & Pick<SimParams, "mechanism" | "n_firms" | "n_tenders" | "seed">): SimParams {
+  return { cost_spread: null, cartel_size: null, cover: null, ...p };
 }

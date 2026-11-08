@@ -239,7 +239,8 @@ def score(payload: dict, store: ModelStore | None = None, checkpoints: bool = Tr
 
 
 def score_stream(payload: dict, store: ModelStore | None = None):
-    """Yield one event per tender t >= 10 as it is scored, then a ``done`` event.
+    """Yield a ``screens`` event (per-tender screens), then one event per tender t >= 10 as it is
+    scored, then a ``done`` event.
 
     Each event's scores are exactly those of ``score``: the prefix ``bids[:t]`` with the same random
     stream, so the stream and the batch checkpoints agree. ``ms`` is the server time spent on that
@@ -250,6 +251,7 @@ def score_stream(payload: dict, store: ModelStore | None = None):
     n_t = bids.shape[0]
 
     def events():
+        yield {"type": "screens", **per_tender_screens(bids)}
         for t in range(MIN_CHECKPOINT, n_t + 1):
             t0 = time.perf_counter()
             scores = _prefix_scores(store, bids, est, seed, t)

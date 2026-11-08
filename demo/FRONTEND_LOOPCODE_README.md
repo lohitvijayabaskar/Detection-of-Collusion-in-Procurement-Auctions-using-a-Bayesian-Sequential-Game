@@ -187,7 +187,7 @@ the playhead. Do not animate with Recharts. A motion library is allowed only aft
 Work strictly in order. Tick a box only when its acceptance check passes, and record the evidence in the log
 at the bottom. One milestone per iteration unless it is tiny.
 
-- [ ] **M0. Backend additions** (section 5): per-tender screens, streaming evaluation, `tour.json`; backend
+- [x] **M0. Backend additions** (section 5): per-tender screens, streaming evaluation, `tour.json`; backend
   tests pass (`python -m pytest -q tests/test_demo_api.py`); full Python suite still passes.
 - [ ] **M1. Design system and shell.** Tokens, local fonts, light and night themes, masthead, empty three-pane
   layout, transport bar (static). Acceptance: screenshots in both themes at 1440 and 1920; contrast checks;
@@ -199,10 +199,10 @@ at the bottom. One milestone per iteration unless it is tiny.
   needle on real score vs threshold, ALARM stamp, warm-up and staleness states, alarm timeline.
   Acceptance: scores on screen equal the API's values to 3 decimals in a test; killing the backend mid-run
   shows a clear failed state, not a frozen animation.
-- [ ] **M4. Lens, hover, pin, drawers.** Regulator's lens with its reveal animation, bid hover, firm pin and
+- [x] **M4. Lens, hover, pin, drawers.** Regulator's lens with its reveal animation, bid hover, firm pin and
   thread, detector drawer, scoreboard drawer. Acceptance: tests for the store and the choreography
   scheduler; keyboard shortcuts work.
-- [ ] **M5. Play the cartel.** Setup sheet that re-runs the market live, ghost needles of the previous run,
+- [x] **M5. Play the cartel.** Setup sheet that re-runs the market live, ghost needles of the previous run,
   caught-by meter, evasion stamp, up to 3 pinned runs. Acceptance: change a slider and see both runs
   without a reload; run log is correct.
 - [ ] **M6. Guided tour and booth mode.** Tour driven by `tour.json`, attract loop, idle reset, fullscreen.
@@ -269,3 +269,13 @@ the same acceptance check; or a required decision is the user's (section 9).
 ## Log
 
 (Append entries here, newest last. Format: `YYYY-MM-DD  M<n>  what changed  |  evidence  |  open issues`.)
+
+2026-11-08  M0  `/api/score` returns the seven per-tender screens and CV rank; `/api/score/stream` (SSE) sends a `screens` event, one `checkpoint` event per tender from the 10th, then `done`; `/api/tour` serves `tour.json`, generated from real runs by `scripts/tools/make_demo_tour.py` (captions only claim what was recorded; a transient alarm is stated as a caveat)  |  20 backend tests (17 API, 3 tour) pass; stream scores equal the batch checkpoints; `make_demo_tour.py --verify` re-checks the four stories against the real detectors  |  streaming latency per prefix is reported in `ms`; not load-tested.
+
+2026-11-08  M1-M3  Rebuilt the frontend: paper-and-ink "auction desk" theme (light and night), local font stacks (nothing downloaded), stage with firm lanes, sealed envelopes that fly, open, rank and ring the winner, history, evidence strip, detector bench with needle dials (reading / warming / scored states, ALARM stamp, ghost needle), tape, alarm timeline, transport with speeds and scrubber  |  looked at in a real browser at 1440x900 in both themes: flights, opening, winner ring, ALARM stamps and alarm timeline all render; 103 frontend tests; bundle 60 kB gzipped (was 160)  |  NOT met: 1920x1080 screenshots, measured contrast, a measured 60 fps (the browser pane was hidden when tried), the kill-the-backend-mid-run check, reduced-motion and phone-width checks done only by code, not by eye.
+
+2026-11-08  M4-M5  Regulator's lens with cartel bands and lane tints, bid hover tooltip, firm pin with thread, detector drawer with score trace and AUC read from the scoreboard, scoreboard and about drawers, setup sheet that re-runs the market, caught-by meter, EVADED stamp, up to three pinned runs and ghost needles  |  store, choreography scheduler, drawers and keyboard shortcuts covered by tests; setup sheet seen working in the browser  |  a crash found only in the browser (tour files omit optional parameters, so the setup sheet read `undefined.toFixed`) is fixed, covered by a regression test, and an error boundary now replaces a blank screen with a reload button.
+
+2026-11-08  M6  Guided tour (strip under the masthead, 4 stories from `tour.json`) and booth mode (`?booth=1`: larger type, attract loop after 45 s idle, reload after 90 s idle)  |  tour run in the browser (stories 1 and 2); captions checked by `tests/test_demo_tour.py`  |  NOT met: an unattended end-to-end tour timing, booth idle behaviour never exercised (timers untested), and the "caught" story's alarms fire at tender 10, so the first alarm is immediate.
+
+2026-11-08  M7  Not done: accessibility pass by eye, offline test with the network disabled, responsive checks, copy edit. `demo/README.md` updated.

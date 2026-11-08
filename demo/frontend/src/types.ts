@@ -36,11 +36,19 @@ export interface DetScore {
   alarm: boolean;
 }
 export type Scores = Record<string, DetScore>;
-export interface ScoreResult {
-  final: Scores;
-  tender_cv_score: number[];
-  checkpoints: { tenders: number; scores: Scores }[];
+
+/** The seven literature screens of each tender's own bids, and the CV rank (1 = tightest). */
+export interface TenderScreens {
+  screens: Record<string, (number | null)[]>;
+  cv_rank: (number | null)[];
 }
+
+export type StreamEvent =
+  | ({ type: "screens" } & TenderScreens)
+  | { type: "checkpoint"; tenders: number; scores: Scores; ms: number }
+  | { type: "done"; tenders: number }
+  | { type: "error"; detail: string };
+
 export interface Scoreboard {
   simulated_macro_auc: Record<string, number>;
   real: Record<string, number> | null;
@@ -54,11 +62,32 @@ export interface SimParams {
   cartel_size: number | null;
   cover: Record<string, number> | null;
 }
-export interface RunRecord {
+
+export interface TourStory {
+  id: string;
+  title: string;
+  caption: string;
+  /** As written by scripts/tools/make_demo_tour.py: optional keys may be missing. */
+  params: Partial<SimParams> & Pick<SimParams, "mechanism" | "n_firms" | "n_tenders" | "seed">;
+  recorded: {
+    outcome: string;
+    alarmed_ours: string[];
+    first_alarm_tender: Record<string, number | null>;
+    final: Record<string, { score: number; alarm: boolean }>;
+  };
+}
+export interface Tour {
+  stories: TourStory[];
+}
+
+/** One run of the market, with everything the stream has delivered so far. */
+export interface Run {
   id: number;
   params: SimParams;
-  collusive: boolean;
-  members: number;
-  caughtOurs: number;
-  scores: Scores;
+  market: Market;
+  screens: TenderScreens | null;
+  scores: Record<number, Scores>; // by number of tenders seen
+  ms: Record<number, number>; // server time per prefix
+  done: boolean;
+  error: string | null;
 }

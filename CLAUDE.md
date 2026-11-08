@@ -58,7 +58,7 @@ bidrig/
 ```
 
 `demo/` holds the interactive demo: `demo/backend/` (FastAPI: `service.py` simulation and scoring, `app.py`
-routes, tested by `tests/test_demo_api.py`) and `demo/frontend/` (React + Vite; `npm test` runs its 42 tests,
+routes, tested by `tests/test_demo_api.py`) and `demo/frontend/` (React + Vite; `npm test` runs its 103 tests,
 `npm run build` type-checks and builds). See `demo/README.md`.
 
 - Simulator: the estimate is project size times noise; it is drawn before any mechanism
