@@ -718,3 +718,32 @@ results/locked_4_rl_screens.{json,md}.
 - Limits: the regulator's fitting is not varied across repeats; one scheme, size and market shape; 60 held-out markets
   per rate (about 6 points standard error); the cartel's reward is a proxy; the default cartel on the 8x8 runs
   evades more (17 %) than on 5x5 (8 %), unexplained; simulated data only.
+
+## IMP-12: the buyer's side, three auction rules with and without a cartel (2026-11-08)
+
+- Design: `aamas_upgrade/buyer.py` (price and bootstrap), `/api/buyer` in `aamas_upgrade/backend/app.py`,
+  `service.SimRequest.rule` (new optional field, default `first_price`, which leaves every existing market
+  unchanged; tested). For each rule, 20 honest markets (seeds 9300+), 20 default-cartel markets (9400+) and 20
+  markets of the learned cartel of IMP-9 (9500+), 12 firms, 30 tenders, cartel of 4. The price of a market is the
+  mean over tenders of winning bid / public estimate; "extra paid" is the cartel kind's mean price over the honest
+  mean under the same rule, minus 1, with a 95% bootstrap interval (2000 resamples, fixed seed). Alarm rate is the
+  share of markets where any one of our four detectors alarms at the project's 5% thresholds. Run once, results in
+  `aamas_upgrade/results/buyer_rules.json`; the markets were not used to train or tune anything.
+- Result (price as % of the estimate; extra paid for the learned cartel; alarm rates honest / default cartel / learned
+  cartel):
+  first price: honest 98.6%, learned cartel 103.8%, extra +5.3% (-0.4 to +11.7); alarms 10% / 95% / 50%.
+  average bid: honest 115.4%, learned cartel 122.7%, extra +6.3% (+2.1 to +10.6); alarms 15% / 100% / 55%.
+  price floor: honest 102.9%, learned cartel 106.9%, extra +3.9% (-0.2 to +8.4); alarms 50% / 100% / 50%.
+  The default cartel's extra price was +1.0% (-4.9 to +7.1) under first price, -2.7% (-7.5 to +2.1) under average bid
+  and +0.2% (-3.8 to +4.4) under price floor.
+- Reading: in these simulated markets the rule changes what an honest market costs the buyer far more than the
+  learned cartel adds (average bid costs about 17% more than first price with no cartel at all), and the learned
+  cartel's extra price is small and its interval includes 0 in two of the three rules. Our detectors (trained on
+  first-price markets) alarm on half of the honest price-floor markets, so under that rule an alarm says little; this
+  matches the earlier finding in IMP-4 that first-price-trained detectors do not carry over to Japan-style markets.
+  The default cartel barely raises the price, which fits its small cover gap and is why it is easy to catch rather
+  than costly.
+- Limits: one cartel size and one market shape, 20 markets per kind (intervals are wide), the average-bid and
+  price-floor rules are simplified simulator rules, not the real procurement rules, and honest bidders do not
+  re-optimise their bids for the rule beyond what the simulator does; no claim about real procurement.
+

@@ -24,7 +24,7 @@ from bidrig.metrics import threshold_at_far
 from bidrig.models import make_design
 from bidrig.realeval import SCREEN_NAMES
 from bidrig.retrain import OURS
-from bidrig.simulator import MarketSpec, sample_config, simulate_market
+from bidrig.simulator import RULES, MarketSpec, sample_config, simulate_market
 from bidrig.tender_screen import cv_screen_scores
 
 FAR = 0.05
@@ -45,6 +45,7 @@ class SimRequest:
     seed: int = 0
     cartel_size: int | None = None
     cover: dict | None = None  # optional overrides of infl_lo, infl_hi, gap_lo, gap_hi
+    rule: str = "first_price"  # auction rule; the demo itself only uses the default
 
 
 def mechanism_catalog() -> list[dict]:
@@ -62,6 +63,8 @@ def _check(req: SimRequest) -> None:
         v = getattr(req, key)
         if v is not None and not lo <= v <= hi:
             raise ValueError(f"{key} must be between {lo} and {hi}")
+    if req.rule not in RULES:
+        raise ValueError(f"unknown auction rule {req.rule!r}")
     if req.cartel_size is not None and not 2 <= req.cartel_size <= req.n_firms:
         raise ValueError("cartel_size must be between 2 and n_firms")
     for key, v in (req.cover or {}).items():
@@ -80,6 +83,8 @@ def simulate(req: SimRequest) -> dict:
     )
     if spread:
         spec = spec.with_(cost_spread=spread)
+    if req.rule != "first_price":
+        spec = spec.with_(rule=req.rule)
     rng = np.random.default_rng([req.seed, DEMO_STREAM])
     cfg = sample_config(spec, rng)
     mech = MECHANISMS[req.mechanism]

@@ -1,4 +1,4 @@
-import type { AgentPolicy, ArmsRaceResult, DetScore, ExplainResult, Market, Meta, RegulateResult, Run, Scores, TenderScreens } from "../types";
+import type { AgentPolicy, ArmsRaceResult, BuyerResult, DetScore, ExplainResult, Market, Meta, RegulateResult, Run, Scores, TenderScreens } from "../types";
 
 export const DETECTORS = ["full_gbm", "previous", "stat_auc", "rl_screens", "pub:variance_screen", "pub:benford"];
 
@@ -170,5 +170,17 @@ export function makeRegulate(): RegulateResult {
       { far: 0.2, k: 1, honest: 0.5, default_cartel: 1, learned_cartel: 0.9, net: 26 },
     ],
     detectors: ["full_gbm", "previous", "stat_auc", "rl_screens"],
+  };
+}
+
+export function makeBuyer(rule: string, honestPrice = 0.986): BuyerResult {
+  return {
+    rule,
+    text: "a rule",
+    kinds: {
+      honest: { n: 20, price: honestPrice, price_se: 0.01, alarm_rate: 0.1 },
+      default_cartel: { n: 20, price: honestPrice + 0.01, price_se: 0.01, alarm_rate: 0.95, overcharge: 0.01, overcharge_ci: [-0.049, 0.071] },
+      learned_cartel: { n: 20, price: 1.038, price_se: 0.01, alarm_rate: 0.5, overcharge: 0.053, overcharge_ci: [-0.004, 0.117] },
+    },
   };
 }

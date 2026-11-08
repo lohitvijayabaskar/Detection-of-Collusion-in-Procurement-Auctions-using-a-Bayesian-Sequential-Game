@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "r
 import { getAgent, getArmsRace, getMeta, getScoreboard, getTour, simulate, streamScores } from "./api";
 import AgentScene from "./AgentScene";
 import ArmsRace from "./ArmsRace";
+import Buyer from "./Buyer";
 import Challenge from "./Challenge";
 import Explain from "./Explain";
 import Regulate from "./Regulate";
@@ -237,6 +238,7 @@ export default function App() {
         <button type="button" className="tab-btn" disabled={!race} onClick={() => dispatch({ type: "drawer", drawer: { kind: "armsrace" } })}>The arms race</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "challenge" } })}>Beat the agent</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "regulate" } })}>Be the regulator</button>
+        <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "buyer" } })}>The buyer&apos;s side</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "scoreboard" } })}>Scoreboard</button>
         <button type="button" className="tab-btn" onClick={() => dispatch({ type: "drawer", drawer: { kind: "about" } })}>About and limits</button>
       </header>
@@ -325,6 +327,11 @@ export default function App() {
               void startRun(p);
             }}
           />
+        </Drawer>
+      )}
+      {state.drawer?.kind === "buyer" && (
+        <Drawer title="The buyer's side" onClose={() => dispatch({ type: "drawer", drawer: null })}>
+          <Buyer />
         </Drawer>
       )}
       {state.drawer?.kind === "regulate" && (

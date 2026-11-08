@@ -337,3 +337,13 @@ describe("App: be the regulator", () => {
     expect(screen.getByText(/You are the regulator/)).toBeInTheDocument();
   });
 });
+
+describe("App: the buyer's side", () => {
+  it("opens the buyer drawer from the masthead", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: "Open the first tender" });
+    fireEvent.click(screen.getByRole("button", { name: "The buyer's side" }));
+    expect(screen.getByRole("dialog", { name: "The buyer's side" })).toBeInTheDocument();
+    expect(screen.getByText(/You are the buyer/)).toBeInTheDocument();
+  });
+});

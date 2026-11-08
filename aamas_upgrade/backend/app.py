@@ -211,3 +211,70 @@ def regulate(body: RegulateBody):
     out["curve"] = regulate_mod.curve(d["scores"], d["kinds"], d["calib"])
     out["detectors"] = list(service.OURS)
     return out
+
+
+# ---- The buyer's side: what price does each auction rule give, with and without a cartel? ----
+
+from aamas_upgrade import buyer as buyer_mod  # noqa: E402
+from bidrig.simulator import RULES  # noqa: E402
+
+BUYER_SEED0 = {"honest": 9300, "default_cartel": 9400, "learned_cartel": 9500}
+BUYER_MARKETS = 20  # per kind and rule
+RULE_TEXT = {
+    "first_price": "The lowest bid wins and is paid what it bid.",
+    "average_bid": "Italian-style: bids far from the average are dropped and the winner is picked near the average, so lowballing does not win.",
+    "price_floor": "Japanese-style: bids below a floor (90 to 95% of the estimate) are lifted to just above it.",
+}
+_BUYER_CACHE: dict = {}
+
+
+def buyer_params(kind: str, seed: int, rule: str) -> dict:
+    if kind == "honest":
+        base = {
+            "mechanism": "honest",
+            "n_firms": agent_mod.N_FIRMS,
+            "n_tenders": agent_mod.N_TENDERS,
+            "seed": seed,
+        }
+    elif kind == "default_cartel":
+        base = agent_mod.default_params(seed)
+    else:
+        base = {**agent_mod.default_params(seed), "cover": _learned_cover()}
+    return {**base, "rule": rule}
+
+
+def run_buyer(rule: str) -> dict:
+    """Play the buyer's rule on fixed honest, default-cartel and learned-cartel markets (cached per rule)."""
+    if rule not in RULES:
+        raise ValueError(f"unknown auction rule {rule!r}")
+    if rule in _BUYER_CACHE:
+        return _BUYER_CACHE[rule]
+    store = service.get_store()
+    prices, alarmed = {}, {}
+    for kind, seed0 in BUYER_SEED0.items():
+        prices[kind], alarmed[kind] = [], []
+        for i in range(BUYER_MARKETS):
+            m = service.simulate(service.SimRequest(**buyer_params(kind, seed0 + i, rule)))
+            bids = np.array([[np.nan if x is None else x for x in row] for row in m["bids"]])
+            prices[kind].append(buyer_mod.market_price(bids, m["estimate"], m["winners"]))
+            res = service.score(
+                {"bids": m["bids"], "estimate": m["estimate"], "seed": seed0 + i},
+                store,
+                checkpoints=False,
+            )["final"]
+            alarmed[kind].append(any(res[d]["alarm"] for d in service.OURS))
+    out = {"rule": rule, "text": RULE_TEXT[rule], **buyer_mod.summarise(prices, alarmed)}
+    _BUYER_CACHE[rule] = out
+    return out
+
+
+class BuyerBody(BaseModel):
+    rule: str
+
+
+@app.post("/api/buyer")
+def buyer(body: BuyerBody):
+    try:
+        return run_buyer(body.rule)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e

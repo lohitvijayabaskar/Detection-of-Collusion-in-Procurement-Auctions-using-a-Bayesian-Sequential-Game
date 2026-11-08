@@ -204,3 +204,17 @@ export interface RegulateResult extends RegulatePlay {
   curve: RegulateCurvePoint[];
   detectors: string[];
 }
+
+export interface BuyerKind {
+  n: number;
+  price: number;
+  price_se: number | null;
+  alarm_rate: number;
+  overcharge?: number;
+  overcharge_ci?: [number, number];
+}
+export interface BuyerResult {
+  rule: string;
+  text: string;
+  kinds: Record<"honest" | "default_cartel" | "learned_cartel", BuyerKind>;
+}
