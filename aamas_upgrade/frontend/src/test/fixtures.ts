@@ -1,4 +1,4 @@
-import type { AgentPolicy, ArmsRaceResult, DetScore, Market, Meta, Run, Scores, TenderScreens } from "../types";
+import type { AgentPolicy, ArmsRaceResult, DetScore, ExplainResult, Market, Meta, Run, Scores, TenderScreens } from "../types";
 
 export const DETECTORS = ["full_gbm", "previous", "stat_auc", "rl_screens", "pub:variance_screen", "pub:benford"];
 
@@ -125,5 +125,27 @@ export function makeRace(): ArmsRaceResult {
     config: { rounds: 3, pulls: 200, n_heldout: 60, explore: 0.3, far: 0.05 },
     seeds: { train_start: 10000, round_stride: 1000, cartel_held_out: 50000, honest_held_out: 60000 },
     rounds: [rnd(1, 0.7, 0.5, 0.1, 0.9), rnd(2, 0.65, 0.45, 0.07, 0.88), rnd(3, 0.6, 0.4, 0.05, 0.87)],
+  };
+}
+
+export function makeExplain(name = "full_gbm"): ExplainResult {
+  return {
+    reference_markets: "honest calibration markets, seed 0",
+    detectors: {
+      [name]: {
+        score: 0.8,
+        threshold: 0.5,
+        alarm: true,
+        groups: [
+          { group: "lit", label: "literature screens (CV, skew, kurtosis, relative distance...)", drop: 0.4 },
+          { group: "dep", label: "dependence between firms (bid correlation, repeat wins, near ties...)", drop: 0.1 },
+          { group: "part", label: "participation (who bids, how often)", drop: -0.02 },
+        ],
+        features: [
+          { name: "lit_cv_mean", value: 0.021, honest_median: 0.06, drop: 0.3 },
+          { name: "dep_cobid_min", value: null, honest_median: 0.4, drop: 0.05 },
+        ],
+      },
+    },
   };
 }

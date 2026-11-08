@@ -197,3 +197,8 @@ button { cursor: pointer; }
 .chip.quiet { border-color: var(--quiet); color: var(--quiet); }
 .chip.alarm { background: var(--stamp); border-color: var(--stamp); color: var(--paper); font-weight: 600; }
 .row2 { flex-wrap: wrap; }
+
+.bar-row { display: grid; grid-template-columns: 4.5rem 1fr 3rem; gap: 0.5rem; align-items: center; margin: 0.25rem 0; font-size: 0.85rem; }
+.bar-track { background: var(--paper-3); height: 0.7rem; display: block; border: 1px solid var(--rule); }
+.bar-fill { background: var(--stamp); height: 100%; display: block; }
+.bar-num { text-align: right; font-variant-numeric: tabular-nums; }

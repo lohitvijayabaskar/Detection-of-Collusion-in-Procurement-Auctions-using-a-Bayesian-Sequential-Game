@@ -9,6 +9,8 @@ import json
 import os
 from pathlib import Path
 
+import numpy as np
+
 HERE = Path(__file__).resolve().parent
 os.environ.setdefault(
     "DEMO_DIST", str(HERE.parent / "frontend" / "dist")
@@ -98,3 +100,43 @@ def challenge(body: ChallengeBody):
             "n": held["learned_cartel"]["n"],
         }
     return out
+
+
+# ---- "Why did it alarm?": occlusion explanations of each of our four detectors ----
+
+from aamas_upgrade import explain as explain_mod  # noqa: E402
+from bidrig.datasets import load_table  # noqa: E402
+from demo.backend.app import ScoreBody  # noqa: E402
+
+_REFERENCE = None
+
+
+def honest_reference():
+    """Median of every feature over the honest calibration markets (seed 0), cached."""
+    global _REFERENCE
+    if _REFERENCE is None:
+        _REFERENCE = explain_mod.honest_reference(load_table(0, "calib").X)
+    return _REFERENCE
+
+
+def run_explain(payload: dict) -> dict:
+    store = service.get_store()
+    bids, est, seed = service.parse_market(payload)
+    rng = np.random.default_rng([seed, service.DEMO_STREAM, 1])
+    row = service._features_row(bids, est, rng)
+    ref = honest_reference()
+    detectors = {}
+    for d in service.OURS:
+        e = explain_mod.explain_detector(store.models[d], row, ref)
+        e["threshold"] = store.thresholds[d]
+        e["alarm"] = e["score"] > e["threshold"]
+        detectors[d] = e
+    return {"detectors": detectors, "reference_markets": "honest calibration markets, seed 0"}
+
+
+@app.post("/api/explain")
+def explain(body: ScoreBody):
+    try:
+        return run_explain(body.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e

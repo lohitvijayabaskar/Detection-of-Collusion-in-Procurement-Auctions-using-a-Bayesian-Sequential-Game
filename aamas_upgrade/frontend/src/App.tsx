@@ -4,6 +4,7 @@ import { getAgent, getArmsRace, getMeta, getScoreboard, getTour, simulate, strea
 import AgentScene from "./AgentScene";
 import ArmsRace from "./ArmsRace";
 import Challenge from "./Challenge";
+import Explain from "./Explain";
 import Bench from "./Bench";
 import { buildBeats } from "./choreography";
 import { Timeline, Tape, Transport } from "./Dock";
@@ -307,6 +308,7 @@ export default function App() {
       {state.drawer?.kind === "detector" && meta && (
         <Drawer title={state.drawer.name.replace("pub:", "")} onClose={() => dispatch({ type: "drawer", drawer: null })}>
           <DetectorDetail name={state.drawer.name} run={run} scoreboard={scoreboard} credited={state.drawer.name.startsWith("pub:")} />
+          {run && !state.drawer.name.startsWith("pub:") && <Explain key={`${run.id}-${state.drawer.name}`} name={state.drawer.name} market={run.market} />}
         </Drawer>
       )}
       {state.drawer?.kind === "agent" && policy && (

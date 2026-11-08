@@ -156,3 +156,26 @@ export interface ChallengeResult {
     learned_cartel: { evasion_rate: number; score: number };
   };
 }
+
+export interface ExplainGroup {
+  group: string;
+  label: string;
+  drop: number;
+}
+export interface ExplainFeature {
+  name: string;
+  value: number | null;
+  honest_median: number;
+  drop: number;
+}
+export interface ExplainDetector {
+  score: number;
+  threshold: number;
+  alarm: boolean;
+  groups: ExplainGroup[];
+  features: ExplainFeature[];
+}
+export interface ExplainResult {
+  detectors: Record<string, ExplainDetector>;
+  reference_markets: string;
+}
