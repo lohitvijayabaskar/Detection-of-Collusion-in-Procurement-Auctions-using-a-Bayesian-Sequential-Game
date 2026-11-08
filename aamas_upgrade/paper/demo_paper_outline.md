@@ -1,7 +1,7 @@
 # AAMAS 2027 demonstration paper: outline, video script and open decisions
 
-Status: a plan, not a paper. **No claim has been chosen**; the claims below are candidates from
-`docs/claims_table.md` for the authors to pick. Format details below are from the AAMAS 2026 demo call; the 2027 page
+Status: a plan, not a paper. **Claims chosen by the user on 2026-11-09: all four groups in the table below.** The
+claims are from `docs/claims_table.md`; each must appear with its caveat. Format details below are from the AAMAS 2026 demo call; the 2027 page
 (https://warwick.ac.uk/fac/sci/dcs/aamas2027/calls/call-for-demonstrations/) confirmed the dates (submission 27 Dec 2026,
 notification 27 Jan 2027, camera-ready 15 Feb 2027, all 11:59 pm AOE) but its page limit and video rules were not
 confirmed, and it contains text copied from 2026. Confirm with the demonstrations chairs before writing to the format.
@@ -22,7 +22,7 @@ real-tender scoreboard exists but is off by default.
 3. **Page 3** What a visitor learns (the evidence behind each scene, with its caveat) and references.
 4. **Page 4** Demonstration set-up requirements (laptop, network, booth mode), limitations, availability (code, licence).
 
-## Candidate claims (choose; none is chosen)
+## Chosen claims (2026-11-09: all four groups, each with its caveat)
 
 | Candidate | Source | Strength | Main caveat |
 |---|---|---|---|
@@ -33,8 +33,8 @@ real-tender scoreboard exists but is off by default.
 | The auction rule changes the buyer's price more than the cartel does; first-price-trained detectors false-alarm under price floors | claim 28 | simulated, wide intervals | 20 markets per kind |
 | Learning members defect and the cartel does not hold under our payoff assumptions | claim 29 | simulated | assumption-driven |
 
-Suggestion for the authors, not a decision: a demo paper is judged on the system and the experience; two or three
-claims, each with its caveat, are enough. The negative real-data result should stay visible.
+Note: four groups in four pages is a lot for a demo paper; the system and the experience come first, each claim gets
+about two sentences with its number, interval and caveat, and the negative real-data result stays visible.
 
 ## Five-minute video script (AAMAS 2026 asked for at most 5 minutes; confirm for 2027)
 
@@ -62,7 +62,7 @@ The video is not recorded. Recording needs a screen recorder and a narrator (the
 
 ## Decisions only the authors can make
 
-1. Which claims go in the paper (table above).
+1. ~~Which claims go in the paper~~ (decided: all four groups, table above).
 2. Author list, order, affiliations, and who presents in person.
 3. Travel and registration (AAMAS 2027 is in-person for the demo presenter), and whether any author is a student.
 4. Whether the real-tender tab ships (see `licence_and_data.md`), and whether to email the data authors.
