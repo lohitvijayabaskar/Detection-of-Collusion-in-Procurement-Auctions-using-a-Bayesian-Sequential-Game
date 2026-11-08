@@ -21,7 +21,9 @@ from bidrig import scoreboard
 from demo.backend import service
 
 ROOT = Path(__file__).resolve().parents[2]
-DIST = ROOT / "demo" / "frontend" / "dist"
+DIST = Path(
+    os.environ.get("DEMO_DIST", ROOT / "demo" / "frontend" / "dist")
+)  # DEMO_DIST: serve another build
 
 app = FastAPI(title="Bid-rigging detection demo", version="0.1")
 app.add_middleware(

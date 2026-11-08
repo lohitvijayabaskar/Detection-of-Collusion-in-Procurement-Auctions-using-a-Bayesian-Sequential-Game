@@ -1,0 +1,13 @@
+[  243s] round 1: cartel 0.25/0.25 evades 0.65 -> 0.47 after the update; honest no-alarm 0.80 -> 0.68
+[  393s] round 2: cartel 0.25/0.25 evades 0.47 -> 0.38 after the update; honest no-alarm 0.68 -> 0.67
+[  499s] round 3: cartel 0.25/0.25 evades 0.38 -> 0.43 after the update; honest no-alarm 0.67 -> 0.67
+[  606s] round 4: cartel 0.25/0.25 evades 0.43 -> 0.40 after the update; honest no-alarm 0.67 -> 0.68
+[  702s] round 5: cartel 0.25/0.25 evades 0.40 -> 0.38 after the update; honest no-alarm 0.68 -> 0.65
+[  806s] round 6: cartel 0.25/0.25 evades 0.38 -> 0.42 after the update; honest no-alarm 0.65 -> 0.57
+{'round': 1, 'cartel_evasion_vs_current': 0.65, 'cartel_evasion_after_update': 0.4666666666666667, 'default_evasion_after_update': 0.05, 'honest_no_alarm_after_update': 0.6833333333333333}
+{'round': 2, 'cartel_evasion_vs_current': 0.4666666666666667, 'cartel_evasion_after_update': 0.38333333333333336, 'default_evasion_after_update': 0.05, 'honest_no_alarm_after_update': 0.6666666666666666}
+{'round': 3, 'cartel_evasion_vs_current': 0.38333333333333336, 'cartel_evasion_after_update': 0.43333333333333335, 'default_evasion_after_update': 0.016666666666666666, 'honest_no_alarm_after_update': 0.6666666666666666}
+{'round': 4, 'cartel_evasion_vs_current': 0.43333333333333335, 'cartel_evasion_after_update': 0.4, 'default_evasion_after_update': 0.05, 'honest_no_alarm_after_update': 0.6833333333333333}
+{'round': 5, 'cartel_evasion_vs_current': 0.4, 'cartel_evasion_after_update': 0.38333333333333336, 'default_evasion_after_update': 0.03333333333333333, 'honest_no_alarm_after_update': 0.65}
+{'round': 6, 'cartel_evasion_vs_current': 0.38333333333333336, 'cartel_evasion_after_update': 0.4166666666666667, 'default_evasion_after_update': 0.03333333333333333, 'honest_no_alarm_after_update': 0.5666666666666667}
+wrote C:\Users\Lohit Vijayabaskar\Desktop\Jayati ma'am project-v2\aamas_upgrade\results\arms_race.json

@@ -670,3 +670,24 @@ results/locked_4_rl_screens.{json,md}.
   error), a proxy reward, no adaptation by the regulator, simulated data only. Not a claim about real cartels.
 - Tests: `tests/test_demo_agent.py` (agent logic on a toy regulator, and consistency of the recorded policy
   with its own trajectory); the guided tour has a fifth story generated from the policy and re-verified.
+
+## IMP-10: an arms race, a learning cartel against a regulator that retrains (2026-11-08)
+
+- Design: `aamas_upgrade/arms_race.py` (loop), `aamas_upgrade/real.py` (our four detectors as the regulator),
+  `aamas_upgrade/run_arms_race.py` (runner). 6 rounds, 250 cartel tries per round (UCB1 over the 25
+  cover-bidding settings of IMP-9). After each round the regulator adds every market the cartel played that round
+  (all labelled collusive), refits the four detectors on the simulated tuning split plus all examples so far, and
+  re-sets each detector's alarm threshold for 5 % false alarms on the fixed honest calibration split. Held-out
+  checks use 60 fresh markets per rate (cartel seeds 50000+, honest seeds 60000+, training seeds
+  below 50000; the loop refuses overlapping ranges). Everything was set before the run; run once.
+- Result (`aamas_upgrade/results/arms_race.json`, 806 s): the cartel's chosen setting was the same every round (winner inflation up to 25%, cover gap up to 25%, the edge of the grid). Its evasion of fresh markets fell from 65% against the original regulator to 47% after one retraining, then stayed between 38% and 43% for the next 5 rounds; the default cartel was evading 3% by the end. Honest markets with no alarm fell from 80% to 57%. Per round, cartel evasion
+  against the regulator it trained against then after the update: round 1: 65% to 47% (honest no-alarm 80% to 68%); round 2: 47% to 38% (honest no-alarm 68% to 67%); round 3: 38% to 43% (honest no-alarm 67% to 67%); round 4: 43% to 40% (honest no-alarm 67% to 68%); round 5: 40% to 38% (honest no-alarm 68% to 65%); round 6: 38% to 42% (honest no-alarm 65% to 57%).
+- Reading: retraining on the cartel's markets cut the learned cartel's evasion by about a third in the first round
+  and caught almost all of the default cartel, but did not close the hole: the evasion stayed near 40 % for the
+  remaining rounds. The no-alarm rate on honest markets fell, so part of the regulator's gain is more false alarms
+  (four detectors at 5 % each; "no alarm" means none of the four alarms). Differences between rounds 2 to 6 are
+  within the noise of 60 markets (about 12 points).
+- Limits: the cartel's best setting is on the edge of the grid, so a wider grid might give it more room and
+  the cartel never changed its choice, which may reflect the grid, not the cartel; a regulator that also changes
+  its features or its detectors was not tried; one scheme, size and market shape; the cartel's reward is a proxy;
+  simulated data only; one run, no repeat seeds yet.

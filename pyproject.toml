@@ -17,4 +17,4 @@ profile = "black"
 line_length = 100
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "aamas_upgrade/tests"]

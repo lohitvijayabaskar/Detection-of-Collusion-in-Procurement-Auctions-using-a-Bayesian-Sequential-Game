@@ -1,0 +1,47 @@
+# aamas_upgrade: the demo, upgraded for AAMAS
+
+A separate folder for the upgrades discussed after the first demo (`demo/`), so the working demo stays as it
+is. It reuses the demo's backend and detectors (`demo/backend/`, `bidrig/`) and has its own frontend copy.
+
+Run (from the repo root, backend first):
+
+```bash
+python aamas_upgrade/run_arms_race.py            # about 15-20 minutes; writes results/arms_race.json
+uvicorn aamas_upgrade.backend.app:app --port 8000
+cd aamas_upgrade/frontend && npm run dev         # http://localhost:5173 (node_modules is a junction to demo/frontend)
+cd aamas_upgrade/frontend && npm run build       # then the backend serves it at http://localhost:8000/
+```
+
+Tests: `python -m pytest -q aamas_upgrade/tests` (also part of the normal `pytest`), `cd aamas_upgrade/frontend && npm test`.
+
+## The seven upgrades: status
+
+| # | Upgrade | Status |
+|---|---|---|
+| 1 | A regulator that adapts back (arms race) | built and run once: `arms_race.py`, `real.py`, `run_arms_race.py`, `/api/armsrace`, "The arms race" drawer; result in the log below and IMP-10 |
+| 2 | The visitor plays an agent (be the cartel, be the regulator) | "Beat the agent" (be the cartel) built; "be the regulator" not started |
+| 3 | Evidence a reviewer can trust (more markets, seeds, intervals, honest false alarms) | partly in item 1: held-out sets of fresh markets, Wilson intervals, honest-market rates every round; not yet: several training seeds, a larger grid, a usability check |
+| 4 | Multi-agent depth inside the cartel (each firm an agent that can defect) | queued, not started |
+| 5 | The buyer's side (choose the auction rule or alarm threshold) | queued, not started |
+| 6 | Explanations (why a detector alarmed) | queued, not started |
+| 7 | Paper, presentation, licence and reproducibility | queued: no paper or video yet; related work not verified; dataset licence unchecked |
+
+## Item 1: how the arms race works
+
+Each round the cartel agent (UCB1 over 25 cover-bidding settings, `demo/backend/agent.py`) learns against the
+regulator as it stands. The regulator then sees every market the cartel played that round as collusion examples,
+refits our four detectors and sets their alarm thresholds again for 5 % false alarms on the same honest
+calibration markets. Held-out checks use markets never used for training: the cartel's chosen setting, the default
+cartel and honest markets, before and after each update. Seed ranges are disjoint and a test enforces it.
+
+Guards against fooling ourselves: thresholds are always re-set on honest markets; every round reports the
+share of honest markets with no alarm; rates carry Wilson intervals; the loop refuses configurations whose
+training seeds would reach the held-out range.
+
+## Log
+
+(Newest last. Format: `date  item  what  |  evidence  |  open issues`.)
+
+2026-11-08  setup  Created this folder, `arms_race.py`, `real.py`, `run_arms_race.py`, the upgrade backend (`/api/armsrace`, `DEMO_DIST` override in `demo/backend/app.py`) and a frontend copy with an arms-race drawer  |  8 backend tests (toy regulator, seed disjointness, refusal of unsafe configs, consistency of the recorded result), 129 frontend tests, tsc clean  |  the real run is in progress.
+
+2026-11-08  item 1 and part of 2  Ran the arms race (6 rounds x 250 tries, 806 s) and built "Beat the agent" (`/api/challenge`, a drawer, 6 fixed fresh markets, score = overcharge x share evaded, compared with the default cartel and the learned agent)  |  the cartel's chosen setting was the same every round (winner inflation up to 25%, cover gap up to 25%, the edge of the grid). Its evasion of fresh markets fell from 65% against the original regulator to 47% after one retraining, then stayed between 38% and 43% for the next 5 rounds; the default cartel was evading 3% by the end. Honest markets with no alarm fell from 80% to 57%; recorded as IMP-10 in `docs/experiment_log.md` and claim 26; 14 backend tests and 137 frontend tests pass  |  differences between rounds 2 to 6 are within noise; the cartel's best setting never moved and sits on the grid edge; one run; no repeat seeds; the scenes had not yet been viewed in the browser when this entry was written.

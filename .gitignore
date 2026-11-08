@@ -12,3 +12,5 @@ report/*.pdf
 demo/models/
 demo/frontend/node_modules/
 demo/frontend/dist/
+aamas_upgrade/frontend/node_modules
+aamas_upgrade/frontend/dist/
