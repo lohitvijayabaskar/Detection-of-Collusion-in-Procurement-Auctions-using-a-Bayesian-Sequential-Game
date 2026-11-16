@@ -420,12 +420,12 @@ class LiveDefectionBody(BaseModel):
     alarm: bool = Field(True, description="also score the test markets with our four detectors")
 
 
-def live_take() -> bool:
-    """One live run at a time: they use a lot of CPU. A run that never finished stops blocking after LIVE_SECONDS."""
+def live_take(seconds: float = LIVE_SECONDS) -> bool:
+    """One live run at a time: they use a lot of CPU. A run that never finished stops blocking after ``seconds``."""
     with _LIVE_LOCK:
         if time.time() < _LIVE["until"]:
             return False
-        _LIVE["until"] = time.time() + LIVE_SECONDS
+        _LIVE["until"] = time.time() + seconds
         return True
 
 
@@ -500,6 +500,93 @@ def defection_live(body: LiveDefectionBody):
     def sse():
         try:
             for ev in live_defection_events(body):
+                yield "data: " + json.dumps(ev) + "\n\n"
+        except Exception as e:  # keep the stream well formed for the client
+            yield "data: " + json.dumps({"type": "error", "detail": str(e)}) + "\n\n"
+        finally:
+            live_release()
+
+    return StreamingResponse(
+        sse(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
+    )
+
+
+# ---- Live arms race: a learning cartel against a regulator that retrains, run for the visitor ----
+
+import copy  # noqa: E402
+
+from aamas_upgrade import live_race  # noqa: E402
+from aamas_upgrade.real import RealRegulator  # noqa: E402
+
+RACE_SECONDS = 300  # the slot of a live race that never finishes frees itself after this long
+_RACE_BASE: dict = {}
+
+
+class LiveRaceBody(BaseModel):
+    rounds: int = Field(4, ge=1, le=live_race.MAX_ROUNDS)
+    tries: int = Field(
+        96,
+        ge=live_race.MIN_TRIES,
+        le=live_race.MAX_TRIES,
+        description="cartel tries per round, a multiple of 12",
+    )
+    heldout: int = Field(24, ge=live_race.MIN_HELDOUT, le=live_race.MAX_HELDOUT)
+    seed: int = Field(0, ge=0, le=9)
+
+
+def race_regulator() -> RealRegulator:
+    """A fresh regulator for one live race: the original four detectors, fitted once (about 12 s) and copied per race."""
+    if "reg" not in _RACE_BASE:
+        reg = RealRegulator.from_tables(0)
+        reg.freeze_rl_selection = True
+        _RACE_BASE["reg"] = reg
+    return copy.deepcopy(_RACE_BASE["reg"])
+
+
+def recorded_race_reference() -> dict | None:
+    """The recorded 5x5 repeats (aamas_upgrade/results/arms_race_repeats.json), to set beside a live race."""
+    path = RESULTS / "arms_race_repeats.json"
+    if not path.exists():
+        return None
+    g = json.loads(path.read_text(encoding="utf-8"))["grids"].get("small")
+    if not g:
+        return None
+    sp = g["spread"]
+    return {
+        "n_runs": g["n_runs"],
+        "evasion_vs_original": sp["evasion_vs_original"]["mean"],
+        "evasion_after_last_update": sp["evasion_after_last_update"]["mean"],
+        "default_after_last": sp["default_after_last"]["mean"],
+        "honest_quiet_last": sp["honest_quiet_last"]["mean"],
+    }
+
+
+def live_race_events(cfg: live_race.LiveConfig, regulator=None, rows_fn=None):
+    for ev in live_race.run_live(
+        rows_fn or live_race.parallel_rows, regulator or race_regulator(), cfg
+    ):
+        if ev["type"] == "start":
+            ev = {**ev, "recorded": recorded_race_reference()}
+        yield ev
+
+
+@app.post("/api/armsrace/live")
+def armsrace_live(body: LiveRaceBody):
+    cfg = live_race.LiveConfig(
+        rounds=body.rounds, tries=body.tries, heldout=body.heldout, seed=body.seed
+    )
+    try:
+        live_race.validate(cfg)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    if not live_take(RACE_SECONDS):
+        raise HTTPException(
+            status_code=429, detail="another live run is in progress; try again in a moment"
+        )
+
+    def sse():
+        try:
+            for ev in live_race_events(cfg):
                 yield "data: " + json.dumps(ev) + "\n\n"
         except Exception as e:  # keep the stream well formed for the client
             yield "data: " + json.dumps({"type": "error", "detail": str(e)}) + "\n\n"

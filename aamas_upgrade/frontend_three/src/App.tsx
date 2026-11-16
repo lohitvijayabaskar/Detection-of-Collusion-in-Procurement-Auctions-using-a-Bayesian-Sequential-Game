@@ -7,6 +7,7 @@ import Challenge from "./Challenge";
 import Defection from "./Defection";
 import Explain from "./Explain";
 import LiveDefection from "./LiveDefection";
+import LiveRace from "./LiveRace";
 import Regulate from "./Regulate";
 import DetectorsPanel from "./DetectorsPanel";
 import RealTenders from "./RealTenders";
@@ -492,6 +493,7 @@ export default function App() {
                 ),
               },
               { id: "race", label: "Arms race", node: race ? <ArmsRace result={race} /> : <Unavailable what="armsrace" load={raceL} onRetry={reloadRace} /> },
+              { id: "racelive", label: "Race live", node: <LiveRace /> },
             ]}
           />
         </Drawer>

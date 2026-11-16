@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getAgent, getArmsRace, getMeta, postChallenge, getTour, parseSse, simulate, streamScores, getRealSummary, getRealWindow, streamRealScores, streamLiveDefection } from "./api";
+import { getAgent, getArmsRace, getMeta, postChallenge, getTour, parseSse, simulate, streamScores, getRealSummary, getRealWindow, streamRealScores, streamLiveDefection, streamLiveRace } from "./api";
 import { makeMarket, makeRealWindow } from "./test/fixtures";
 import type { StreamEvent } from "./types";
 
@@ -140,5 +140,20 @@ describe("live defection", () => {
   it("throws the server's message when another run is in progress", async () => {
     mockFetch(429, { detail: "another live run is in progress; try again in a moment" });
     await expect(streamLiveDefection({ punish: 3, size: 4, episodes: 50, seed: 0, alarm: true }, () => {})).rejects.toThrow("another live run is in progress");
+  });
+});
+
+describe("live race", () => {
+  it("posts the race settings to the live race route and delivers the events", async () => {
+    const e1 = { type: "start", rounds: 2 };
+    const e2 = { type: "done" };
+    const fn = vi.fn().mockResolvedValue({ ok: true, status: 200, body: streamBody(["data: " + JSON.stringify(e1) + "\n\n" + "data: " + JSON.stringify(e2) + "\n\n"]) });
+    vi.stubGlobal("fetch", fn);
+    const seen: unknown[] = [];
+    await streamLiveRace({ rounds: 2, tries: 48, heldout: 24, seed: 1 }, (e) => seen.push(e));
+    expect(seen).toEqual([e1, e2]);
+    const [url, init] = fn.mock.calls[0];
+    expect(url).toBe("/api/armsrace/live");
+    expect(JSON.parse(init.body)).toEqual({ rounds: 2, tries: 48, heldout: 24, seed: 1 });
   });
 });

@@ -5,6 +5,7 @@ from __future__ import annotations
 import numpy as np
 
 from bidrig.datasets import load_table
+from bidrig.detectors.base import GBMOn
 from bidrig.metrics import threshold_at_far
 from bidrig.models import make_design
 from demo.backend import service
@@ -27,8 +28,14 @@ class RealRegulator:
     """Our four detectors fitted on the simulated tuning split, thresholds at 5 % false alarms on the calib
     split. `update` adds collusion examples to the training data, refits and recalibrates."""
 
-    def __init__(self, X: np.ndarray, y: np.ndarray, calib_X: np.ndarray):
+    def __init__(
+        self, X: np.ndarray, y: np.ndarray, calib_X: np.ndarray, freeze_rl_selection: bool = False
+    ):
+        """``freeze_rl_selection``: when refitting, ``rl_screens`` keeps the signal groups it chose the first time
+        and only refits its model on them (its selection takes about 15 s; used for the live arms race).
+        """
         self.X, self.y, self.calib = X.copy(), y.copy(), calib_X
+        self.freeze_rl_selection = freeze_rl_selection
         self._fit()
 
     @classmethod
@@ -37,7 +44,15 @@ class RealRegulator:
         return cls(tune.X, tune.y, calib.X)
 
     def _fit(self) -> None:
-        self.models = {d: make_design(d).fit(self.X, self.y) for d in service.OURS}
+        previous = getattr(self, "models", None)
+        self.models = {}
+        for d in service.OURS:
+            if self.freeze_rl_selection and d == "rl_screens" and previous is not None:
+                model = previous[d]  # same chosen signal groups, model refitted on all the data
+                model._gbm = GBMOn(model.features).fit(self.X, self.y)
+                self.models[d] = model
+            else:
+                self.models[d] = make_design(d).fit(self.X, self.y)
         self.thr = {
             d: float(threshold_at_far(self.models[d].score(self.calib), FAR)) for d in service.OURS
         }

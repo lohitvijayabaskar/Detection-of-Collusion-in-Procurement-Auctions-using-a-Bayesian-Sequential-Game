@@ -1,4 +1,4 @@
-import type { AgentPolicy, ArmsRaceResult, ChallengeResult, DefectionResult, ExplainResult, LiveEvent, LiveRequest, Market, Meta, RealSummary, RealWindow, RegulateResult, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
+import type { AgentPolicy, ArmsRaceResult, ChallengeResult, DefectionResult, ExplainResult, LiveEvent, LiveRequest, Market, RaceEvent, RaceRequest, Meta, RealSummary, RealWindow, RegulateResult, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -79,3 +79,7 @@ export const streamRealScores = (w: RealWindow, onEvent: (e: StreamEvent) => voi
 /** Train the learning cartel members live on the server and stream their progress (one run at a time). */
 export const streamLiveDefection = (req: LiveRequest, onEvent: (e: LiveEvent) => void, signal?: AbortSignal) =>
   streamEvents<LiveEvent>("/api/defection/live", req, onEvent, signal);
+
+/** Run a small arms race live: a learning cartel against a regulator that retrains, round by round (one run at a time). */
+export const streamLiveRace = (req: RaceRequest, onEvent: (e: RaceEvent) => void, signal?: AbortSignal) =>
+  streamEvents<RaceEvent>("/api/armsrace/live", req, onEvent, signal);

@@ -293,3 +293,47 @@ export interface LiveRequest {
   seed: number;
   alarm: boolean;
 }
+
+export interface RaceSide {
+  learned_cartel_evasion: number;
+  default_cartel_evasion: number;
+  honest_no_alarm: number;
+}
+export interface RaceRecorded {
+  n_runs: number;
+  evasion_vs_original: number;
+  evasion_after_last_update: number;
+  default_after_last: number;
+  honest_quiet_last: number;
+}
+export interface LiveRaceRound {
+  type: "round";
+  round: number;
+  best_arm: { inflation: number; gap: number };
+  examples_added: number;
+  before: RaceSide;
+  after: RaceSide;
+}
+export interface RaceLearning {
+  type: "learning";
+  round: number;
+  tries_done: number;
+  tries: number;
+  evasion_so_far: number;
+  best_arm: { inflation: number; gap: number };
+  settings_tried: number;
+}
+export type RaceEvent =
+  | { type: "start"; rounds: number; tries: number; batch: number; heldout: number; arms: number; recorded: RaceRecorded | null }
+  | { type: "round_start"; round: number }
+  | RaceLearning
+  | { type: "retraining"; round: number }
+  | LiveRaceRound
+  | { type: "done" }
+  | { type: "error"; detail: string };
+export interface RaceRequest {
+  rounds: number;
+  tries: number;
+  heldout: number;
+  seed: number;
+}
