@@ -1,4 +1,4 @@
-import type { AgentPolicy, ArmsRaceResult, DefectionResult, DetScore, ExplainResult, Market, Meta, RegulateResult, Run, Scores, TenderScreens } from "../types";
+import type { AgentPolicy, ArmsRaceResult, DefectionResult, DetScore, ExplainResult, Market, Meta, RealSummary, RealWindow, RegulateResult, Run, Scores, TenderScreens } from "../types";
 
 export const DETECTORS = ["full_gbm", "previous", "stat_auc", "rl_screens", "pub:variance_screen", "pub:benford"];
 
@@ -205,5 +205,46 @@ export function makeDefection(): DefectionResult {
       run(12, 3, 0, 0.1, 0.2),
       run(12, 3, 1, 0.3, 0.4),
     ],
+  };
+}
+
+export function makeRealSummary(): RealSummary {
+  const country = (title: string, shares: number[]) => ({
+    title,
+    format: "first price: the lowest bid always wins",
+    tenders: 101,
+    bids: 683,
+    firms: 272,
+    collusive_tender_share: 0.33,
+    window: 30,
+    stride: 5,
+    window_starts: shares.map((_, i) => i * 5),
+    window_collusive_share: shares,
+  });
+  return {
+    available: true,
+    source: "Garcia Rodriguez et al. (2022)",
+    countries: {
+      italy: country("Italy (Turin road works)", [0.1, 0.9, 0.4, 0.0]),
+      brazil: country("Brazil (Petrobras)", [0.2, 0.2, 0.5]),
+      japan: country("Japan (Okinawa)", [0.0, 0.1]),
+    },
+    scores: {
+      "CV screen (credited)|italy": 0.63,
+      "full_gbm|italy": 0.473,
+      "rl_screens|italy": 0.451,
+      "pub:variance_screen|italy": 0.62,
+      "CV screen (credited)|brazil": 0.894,
+      "full_gbm|brazil": 0.95,
+    },
+  };
+}
+
+export function makeRealWindow(country = "italy", start = 5): RealWindow {
+  const market = makeMarket({ collusive: true, n: 25, firms: 8 });
+  return {
+    market: { ...market, mechanism: `real_${country}`, seed: start, labels: ["#12", "#31", "#40", "#55", "#60", "#71", "#80", "others (130)"], n_bids: Array.from({ length: 25 }, () => 70) },
+    scoring: { bids: market.bids, estimate: market.estimate, seed: start },
+    info: { country, start, firms_in_window: 138, firms_shown: 7, tender_ids: Array.from({ length: 25 }, (_, i) => i + 1), labelled_collusive_tenders: 12 },
   };
 }

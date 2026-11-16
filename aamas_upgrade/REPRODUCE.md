@@ -11,6 +11,7 @@ here; on a fresh checkout run `npm install` in `demo/frontend` first). Times are
 | Arms race repeats, 5 seeds on 5x5 and 3 on 8x8 (IMP-11) | `bash aamas_upgrade/run_repeats.sh` | about 2.5 h | `aamas_upgrade/results/repeats/`, `arms_race_repeats.json` |
 | Buyer's side (IMP-12) | `python aamas_upgrade/run_buyer.py` | about 3 min | `aamas_upgrade/results/buyer_rules.json` |
 | Defecting members (IMP-13) | `python aamas_upgrade/run_defection.py --episodes 500 --eval 60 --seeds 3` | about 11.5 min | `aamas_upgrade/results/defection.json` |
+| Real tenders menu: pre-score the quick-pick windows | `python aamas_upgrade/run_real_cache.py` (needs the real CSV files; see `paper/licence_and_data.md`) | about 5 min | `aamas_upgrade/cache_real/` (derived, not committed) |
 | Be the regulator | start the backend and open the drawer | about 30 s first request | not stored (computed on request) |
 
 Run the apps (the backend serves the focused frontend by default; set `AAMAS_FRONTEND=full` for the earlier one with every scene, or use `aamas_upgrade/start.ps1 [-Frontend full]`):

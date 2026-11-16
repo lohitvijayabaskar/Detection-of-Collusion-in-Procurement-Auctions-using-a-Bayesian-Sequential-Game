@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { getAgent, getArmsRace, getMeta, postChallenge, getTour, parseSse, simulate, streamScores } from "./api";
-import { makeMarket } from "./test/fixtures";
+import { getAgent, getArmsRace, getMeta, postChallenge, getTour, parseSse, simulate, streamScores, getRealSummary, getRealWindow, streamRealScores } from "./api";
+import { makeMarket, makeRealWindow } from "./test/fixtures";
 import type { StreamEvent } from "./types";
 
 function mockFetch(status: number, body: unknown) {
@@ -95,5 +95,30 @@ describe("postChallenge", () => {
     const [url, init] = fn.mock.calls[0];
     expect(url).toBe("/api/challenge");
     expect(JSON.parse(init.body)).toEqual({ inflation: 0.2, gap: 0.15 });
+  });
+});
+
+describe("real tenders", () => {
+  it("asks for the summary and for one window by country and start", async () => {
+    const fn = mockFetch(200, { available: false });
+    expect(await getRealSummary()).toEqual({ available: false });
+    expect(fn.mock.calls[0][0]).toBe("/api/real/summary");
+    await getRealWindow("italy", 25);
+    expect(fn.mock.calls[1][0]).toBe("/api/real/window?country=italy&start=25");
+  });
+
+  it("streams the whole window to the real stream route with its country", async () => {
+    const e = { type: "done", tenders: 30 };
+    const fn = vi.fn().mockResolvedValue({ ok: true, status: 200, body: streamBody(["data: " + JSON.stringify(e) + "\n\n"]) });
+    vi.stubGlobal("fetch", fn);
+    const seen: StreamEvent[] = [];
+    await streamRealScores(makeRealWindow("brazil", 10), (x) => seen.push(x));
+    expect(seen).toEqual([e]);
+    const [url, init] = fn.mock.calls[0];
+    expect(url).toBe("/api/real/stream");
+    const body = JSON.parse(init.body);
+    expect(body.country).toBe("brazil");
+    expect(body.seed).toBe(10);
+    expect(Object.keys(body).sort()).toEqual(["bids", "country", "estimate", "seed"]);
   });
 });

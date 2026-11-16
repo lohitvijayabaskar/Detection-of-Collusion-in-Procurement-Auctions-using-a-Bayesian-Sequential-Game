@@ -174,7 +174,7 @@ export default function Stage({ run, playhead, elapsed, beats, lens, pinnedFirm,
               {pinnedFirm === j && <rect x={4} y={y - 9} width={LANE_X - 2} height={18} fill="var(--ink)" fillOpacity={0.1} />}
               <line x1={58} x2={LANE_X} y1={y} y2={y} stroke={member ? "var(--ours)" : "var(--rule)"} strokeWidth={member ? 2 : 1} strokeDasharray={member ? "" : "2 3"} />
               <text className="lane-label" x={8} y={y + 4} style={{ fill: member ? "var(--ours)" : undefined, fontWeight: pinnedFirm === j ? 700 : 400 }} onClick={() => onPinFirm(j)}>
-                F{j + 1}
+                {m.labels?.[j] ?? `F${j + 1}`}
               </text>
               {wins[j] > 0 && <text x={36} y={y + 4}>{`w${wins[j]}`}</text>}
             </g>

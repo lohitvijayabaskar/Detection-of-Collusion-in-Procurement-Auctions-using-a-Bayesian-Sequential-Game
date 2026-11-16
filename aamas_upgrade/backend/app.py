@@ -15,7 +15,10 @@ HERE = Path(__file__).resolve().parent
 # Which built frontend to serve: AAMAS_FRONTEND=focused (default, aamas_upgrade/frontend_focused) or =full
 # (aamas_upgrade/frontend, all scenes). A DEMO_DIST set by the caller wins. Falls back to the other if not built.
 _choice = os.environ.get("AAMAS_FRONTEND", "focused")
-_dirs = {"focused": HERE.parent / "frontend_focused" / "dist", "full": HERE.parent / "frontend" / "dist"}
+_dirs = {
+    "focused": HERE.parent / "frontend_focused" / "dist",
+    "full": HERE.parent / "frontend" / "dist",
+}
 _dist = _dirs.get(_choice, _dirs["focused"])
 if not (_dist / "index.html").exists():
     _dist = next((d for d in _dirs.values() if (d / "index.html").exists()), _dist)
@@ -299,3 +302,81 @@ def defection():
     if not path.exists():
         raise HTTPException(status_code=404, detail="defection.json has not been generated")
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+# ---- Real tenders (Italy, Brazil, Japan): windows played on the desk, and the logged real-data results ----
+
+import time  # noqa: E402
+
+import numpy as np  # noqa: E402,F811
+from fastapi.responses import StreamingResponse  # noqa: E402
+
+from aamas_upgrade import real_tenders  # noqa: E402
+from bidrig import scoreboard as scoreboard_mod  # noqa: E402
+
+
+@app.get("/api/real/summary")
+def real_summary():
+    """What the files contain, the labelled-collusive share of every window, and the logged tender-level AUCs."""
+    if not real_tenders.available():
+        return {"available": False, "data_dir": str(real_tenders.data_dir())}
+    try:
+        scores = {f"{m}|{c}": v for (m, c), v in scoreboard_mod.real_values().items()}
+    except Exception:  # logged results missing: the windows can still be played
+        scores = {}
+    return {
+        "available": True,
+        "countries": real_tenders.summary(),
+        "scores": scores,
+        "source": "Garcia Rodriguez, Rodriguez-Montequin, Ballesteros-Perez, Love and Signor (2022), Automation in Construction 133, 104047",
+    }
+
+
+@app.get("/api/real/window")
+def real_window(country: str, start: int):
+    if not real_tenders.available():
+        raise HTTPException(status_code=404, detail="the real-tender files were not found")
+    try:
+        return real_tenders.window_market(country, start)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+def real_events(payload: dict, store=None):
+    """Like service.score_stream, for a real window: many more firms than the demo's limits allow."""
+    bids = np.array([[np.nan if x is None else float(x) for x in row] for row in payload["bids"]])
+    est = np.array(payload["estimate"], dtype=float)
+    if bids.ndim != 2 or bids.shape[0] != len(est) or not (20 <= bids.shape[0] <= 60):
+        raise ValueError("bids must be 20 to 60 tenders by firms and match the estimate length")
+    if np.any(bids[~np.isnan(bids)] <= 0) or np.any(est <= 0):
+        raise ValueError("bids and estimates must be positive")
+    country = str(payload.get("country", "")).lower()
+    if country not in real_tenders.COUNTRIES:
+        raise ValueError("country must be italy, brazil or japan")
+    seed = int(payload.get("seed", 0))
+    return real_tenders.stream_window(
+        country, seed, bids, est, service.per_tender_screens(bids), service.MIN_CHECKPOINT
+    )
+
+
+class RealStreamBody(ScoreBody):
+    country: str
+
+
+@app.post("/api/real/stream")
+def real_stream(body: RealStreamBody):
+    try:
+        events = real_events(body.model_dump())
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+    def sse():
+        try:
+            for ev in events:
+                yield "data: " + json.dumps(ev) + "\n\n"
+        except Exception as e:  # keep the stream well formed for the client
+            yield "data: " + json.dumps({"type": "error", "detail": str(e)}) + "\n\n"
+
+    return StreamingResponse(
+        sse(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
+    )

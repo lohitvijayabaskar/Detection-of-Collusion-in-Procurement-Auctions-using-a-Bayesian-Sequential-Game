@@ -23,6 +23,9 @@ export interface Market {
   bids: (number | null)[][];
   estimate: number[];
   winners: number[];
+  labels?: string[]; // real windows: firm ids on the stage (default F1, F2, ...)
+  n_bids?: number[]; // real windows: the true number of bids per tender
+
   truth: {
     collusive: boolean;
     members: number[];
@@ -223,4 +226,29 @@ export interface DefectionResult {
   config: { episodes: number; eval: number; seeds: number; sizes: number[]; punish: number[] };
   baselines: Record<string, DefectionEval>;
   runs: DefectionRun[];
+}
+
+export interface RealCountry {
+  title: string;
+  format: string;
+  tenders: number;
+  bids: number;
+  firms: number;
+  collusive_tender_share: number;
+  window: number;
+  stride: number;
+  window_starts: number[];
+  window_collusive_share: number[];
+}
+export interface RealSummary {
+  available: boolean;
+  data_dir?: string;
+  countries?: Record<string, RealCountry>;
+  scores?: Record<string, number>;
+  source?: string;
+}
+export interface RealWindow {
+  market: Market;
+  scoring: { bids: (number | null)[][]; estimate: number[]; seed: number };
+  info: { country: string; start: number; firms_in_window: number; firms_shown: number; tender_ids: number[]; labelled_collusive_tenders: number };
 }

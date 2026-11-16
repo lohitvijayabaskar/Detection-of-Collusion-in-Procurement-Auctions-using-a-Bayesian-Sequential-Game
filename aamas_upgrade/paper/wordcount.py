@@ -9,7 +9,10 @@ import sys
 from pathlib import Path
 
 TEX = Path(__file__).resolve().parent / "main.tex"
-WORDS_PER_PAGE = {"two-column 9 pt (ACM-like, no figures)": 1000, "single-column 10 pt article": 550}
+WORDS_PER_PAGE = {
+    "two-column 9 pt (ACM-like, no figures)": 1000,
+    "single-column 10 pt article": 550,
+}
 
 
 def prose(tex: str) -> str:

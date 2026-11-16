@@ -205,3 +205,6 @@ button { cursor: pointer; }
 
 .drawer[hidden] { display: none; }
 .error button { margin-left: 10px; border: 1px solid currentColor; background: transparent; color: inherit; padding: 1px 8px; cursor: pointer; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 12px; border-bottom: 1px solid var(--ink); }
+.tab { border: 1px solid var(--rule); border-bottom: 0; background: var(--paper); padding: 4px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+.tab.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }

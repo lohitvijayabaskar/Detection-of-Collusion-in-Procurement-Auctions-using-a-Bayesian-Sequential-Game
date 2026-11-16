@@ -6,7 +6,7 @@ vi.mock("./api");
 import App, { DEFAULT } from "./App";
 import { withDefaults } from "./logic";
 import * as api from "./api";
-import { DETECTORS, META, makeMarket, makePolicy, makeRace, makeScores, makeScreens, makeDefection, makeRegulate } from "./test/fixtures";
+import { DETECTORS, META, makeMarket, makePolicy, makeRace, makeScores, makeScreens, makeDefection, makeRealSummary, makeRealWindow, makeRegulate } from "./test/fixtures";
 import type { StreamEvent, Tour } from "./types";
 
 const mocked = vi.mocked(api);
@@ -33,6 +33,7 @@ beforeEach(() => {
   mocked.getAgent.mockResolvedValue(makePolicy());
   mocked.getArmsRace.mockResolvedValue(makeRace());
   mocked.getDefection.mockResolvedValue(makeDefection());
+  mocked.getRealSummary.mockResolvedValue({ available: false, data_dir: "C:/nowhere" });
   mocked.simulate.mockResolvedValue(makeMarket({ collusive: true, n: N }));
   mocked.streamScores.mockImplementation(async (_m, onEvent) => {
     scoreEvents(["full_gbm", "previous"]).forEach(onEvent);
@@ -42,6 +43,12 @@ afterEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
 });
+
+
+function openMenu(menu: "Play the cartel" | "Arms race" | "Cartel members decide" | "Real tenders", tab?: string) {
+  fireEvent.click(screen.getByRole("button", { name: menu }));
+  if (tab) fireEvent.click(screen.getByRole("tab", { name: tab }));
+}
 
 async function openFirstTender() {
   render(<App />);
@@ -184,16 +191,14 @@ describe("App: drawers and play the cartel", () => {
   it("opens the scoreboard and the about drawer from the masthead", async () => {
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    fireEvent.click(screen.getByRole("button", { name: "Scoreboard" }));
+    openMenu("Real tenders", "Scoreboard and limits");
     expect(await screen.findByText(/withheld in this build until the dataset licence/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Close/ }));
-    fireEvent.click(screen.getByRole("button", { name: "About and limits" }));
     expect(screen.getByText(/Uniform-markup collusion cannot be identified/)).toBeInTheDocument();
   });
 
   it("re-runs the market from the setup sheet with the changed parameters and keeps both runs", async () => {
     await openFirstTender();
-    fireEvent.click(screen.getByRole("button", { name: "Set up and play the cartel" }));
+    openMenu("Play the cartel", "Set up a market");
     fireEvent.change(screen.getByLabelText(/^Firms/), { target: { value: "9" } });
     fireEvent.click(screen.getByRole("button", { name: "Run this market" }));
     await waitFor(() => expect(mocked.simulate).toHaveBeenCalledTimes(2));
@@ -204,7 +209,7 @@ describe("App: drawers and play the cartel", () => {
 
   it("a later run draws the earlier run as a ghost needle", async () => {
     await openFirstTender();
-    fireEvent.click(screen.getByRole("button", { name: "Set up and play the cartel" }));
+    openMenu("Play the cartel", "Set up a market");
     fireEvent.click(screen.getByRole("button", { name: "Run this market" }));
     await screen.findByText(/run #2/);
     fireEvent.click(screen.getByRole("button", { name: /Close/ }));
@@ -216,8 +221,8 @@ describe("App: drawers and play the cartel", () => {
 describe("App: guided tour", () => {
   it("runs the first story at 2x, shows its caption, and moves on", async () => {
     render(<App />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Guided tour" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Guided tour" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take the guided tour" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Take the guided tour" }));
     const tour = await screen.findByLabelText("Guided tour");
     expect(within(tour).getByText("First story")).toBeInTheDocument();
     expect(within(tour).getByText("Caption one.")).toBeInTheDocument();
@@ -231,19 +236,19 @@ describe("App: guided tour", () => {
 
   it("opening the setup sheet during a tour story does not crash (tour files omit optional parameters)", async () => {
     render(<App />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Guided tour" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Guided tour" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take the guided tour" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Take the guided tour" }));
     await screen.findByLabelText("Guided tour");
-    fireEvent.click(screen.getByRole("button", { name: "Set up and play the cartel" }));
-    expect(screen.getByRole("dialog", { name: /Set up the market/ })).toBeInTheDocument();
+    openMenu("Play the cartel", "Set up a market");
+    expect(screen.getByRole("dialog", { name: "Play the cartel" })).toBeInTheDocument();
     expect(screen.getByLabelText(/Cost spread: random/)).toBeInTheDocument();
     expect(screen.getByLabelText(/Cartel size: random/)).toBeInTheDocument();
   });
 
   it("wraps around, states the recorded outcome when the story ends, and can be ended", async () => {
     render(<App />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Guided tour" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Guided tour" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take the guided tour" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Take the guided tour" }));
     await screen.findByLabelText("Guided tour");
     fireEvent.click(screen.getByRole("button", { name: "Back" })); // from story 1 to the last
     await waitFor(() => expect(screen.getByText("Second story")).toBeInTheDocument());
@@ -253,18 +258,18 @@ describe("App: guided tour", () => {
     expect(screen.queryByLabelText("Guided tour")).not.toBeInTheDocument();
   });
 
-  it("explains why the tour is missing instead of a dead button, and starts it once a retry succeeds", async () => {
+  it("explains why the tour is missing instead of a dead button, and starts it after a retry", async () => {
     mocked.getTour.mockRejectedValue(new Error("tour.json has not been generated"));
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    const btn = screen.getByRole("button", { name: "Guided tour" });
-    expect(btn).toBeEnabled();
-    fireEvent.click(btn);
-    const dialog = await screen.findByRole("dialog", { name: "The guided tour" });
-    expect(within(dialog).getByText("The guided tour could not be loaded.")).toBeInTheDocument();
-    expect(within(dialog).getByText("tour.json has not been generated")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Take the guided tour" })).toBeDisabled();
+    openMenu("Play the cartel", "Tour");
+    const panel = screen.getByRole("tabpanel", { name: "Tour" });
+    expect(within(panel).getByText("The guided tour could not be loaded.")).toBeInTheDocument();
+    expect(within(panel).getByText("tour.json has not been generated")).toBeInTheDocument();
     mocked.getTour.mockResolvedValue(TOUR);
-    fireEvent.click(within(dialog).getByRole("button", { name: "Retry" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Retry" }));
+    fireEvent.click(await within(panel).findByRole("button", { name: "Start the guided tour" }));
     expect(await screen.findByText("tour 1 of 2")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
@@ -275,31 +280,30 @@ describe("App: the cartel learns", () => {
     mocked.getAgent.mockRejectedValue(new Error("agent_policy.json has not been generated"));
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    fireEvent.click(screen.getByRole("button", { name: "The cartel learns" }));
-    const dialog = await screen.findByRole("dialog", { name: "The cartel-learns scene" });
-    expect(within(dialog).getByText("agent_policy.json has not been generated")).toBeInTheDocument();
-    expect(within(dialog).getByText(/train_cartel_agent\.py/)).toBeInTheDocument();
+    openMenu("Play the cartel", "The cartel learns");
+    const panel = screen.getByRole("tabpanel", { name: "The cartel learns" });
+    expect(within(panel).getByText("agent_policy.json has not been generated")).toBeInTheDocument();
+    expect(within(panel).getByText(/train_cartel_agent\.py/)).toBeInTheDocument();
     mocked.getAgent.mockResolvedValue(makePolicy());
-    fireEvent.click(within(dialog).getByRole("button", { name: "Retry" }));
-    expect(await screen.findByRole("dialog", { name: "The cartel learns" })).toBeInTheDocument();
+    fireEvent.click(within(panel).getByRole("button", { name: "Retry" }));
+    expect(await within(panel).findByRole("button", { name: "Run the learned cartel" })).toBeInTheDocument();
   });
 
   it("opens the scene from the masthead and closes it with Escape", async () => {
     render(<App />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "The cartel learns" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "The cartel learns" }));
-    expect(screen.getByRole("dialog", { name: "The cartel learns" })).toBeInTheDocument();
-    expect(screen.getByText(/68%/)).toBeInTheDocument();
+    openMenu("Play the cartel", "The cartel learns");
+    expect(screen.getByRole("dialog", { name: "Play the cartel" })).toBeInTheDocument();
+    expect(await screen.findByText(/68%/)).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("running the learned cartel simulates with the learned cover parameters, closes the scene and ends any tour", async () => {
     render(<App />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Guided tour" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Guided tour" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take the guided tour" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Take the guided tour" }));
     await screen.findByLabelText("Guided tour");
-    fireEvent.click(screen.getByRole("button", { name: "The cartel learns" }));
+    openMenu("Play the cartel", "The cartel learns");
     fireEvent.click(screen.getByRole("button", { name: "Run the learned cartel" }));
     await waitFor(() => expect(mocked.simulate).toHaveBeenLastCalledWith(expect.objectContaining({ mechanism: "cover_bidding", cartel_size: 4, seed: 21, cover: { infl_lo: 0.125, infl_hi: 0.25, gap_lo: 0.125, gap_hi: 0.25 } })));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -313,26 +317,27 @@ describe("App: the arms race", () => {
     mocked.getArmsRace.mockRejectedValue(new Error("arms_race.json has not been generated"));
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    fireEvent.click(screen.getByRole("button", { name: "The arms race" }));
-    const dialog = await screen.findByRole("dialog", { name: "The arms race" });
-    expect(within(dialog).getByText(/run_arms_race\.py/)).toBeInTheDocument();
+    openMenu("Arms race", "The arms race");
+    expect(within(screen.getByRole("tabpanel", { name: "The arms race" })).getByText(/run_arms_race\.py/)).toBeInTheDocument();
   });
 
   it("opens the arms-race drawer from the masthead and closes it with Escape", async () => {
     render(<App />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "The arms race" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "The arms race" }));
-    expect(screen.getByRole("dialog", { name: "The arms race" })).toBeInTheDocument();
-    expect(screen.getByText(/3 rounds, 200 tries per round/)).toBeInTheDocument();
+    openMenu("Arms race", "The arms race");
+    expect(screen.getByRole("dialog", { name: "Arms race" })).toBeInTheDocument();
+    expect(await screen.findByText(/3 rounds, 200 tries per round/)).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("keeps the other scenes working alongside it", async () => {
     render(<App />);
-    await waitFor(() => expect(screen.getByRole("button", { name: "The cartel learns" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "The cartel learns" }));
-    expect(screen.getByRole("dialog", { name: "The cartel learns" })).toBeInTheDocument();
+    openMenu("Play the cartel", "The cartel learns");
+    expect(screen.getByRole("dialog", { name: "Play the cartel" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    openMenu("Arms race", "The arms race");
+    expect(screen.getByRole("dialog", { name: "Arms race" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Play the cartel" })).not.toBeInTheDocument();
   });
 });
 
@@ -340,8 +345,8 @@ describe("App: beat the agent", () => {
   it("opens the challenge drawer from the masthead", async () => {
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    fireEvent.click(screen.getByRole("button", { name: "Beat the agent" }));
-    expect(screen.getByRole("dialog", { name: "Beat the agent" })).toBeInTheDocument();
+    openMenu("Play the cartel", "Beat the agent");
+    expect(screen.getByRole("dialog", { name: "Play the cartel" })).toBeInTheDocument();
     expect(screen.getByText(/You are the cartel/)).toBeInTheDocument();
   });
 });
@@ -350,8 +355,8 @@ describe("App: be the regulator", () => {
   it("opens the regulator drawer from the masthead", async () => {
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    fireEvent.click(screen.getByRole("button", { name: "Be the regulator" }));
-    expect(screen.getByRole("dialog", { name: "Be the regulator" })).toBeInTheDocument();
+    openMenu("Arms race", "Be the regulator");
+    expect(screen.getByRole("dialog", { name: "Arms race" })).toBeInTheDocument();
     expect(screen.getByText(/You are the regulator/)).toBeInTheDocument();
   });
 });
@@ -372,7 +377,7 @@ describe("App: cartel members decide", () => {
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
     fireEvent.click(screen.getByRole("button", { name: "Cartel members decide" }));
-    const dialog = await screen.findByRole("dialog", { name: "Cartel members decide" });
+    const dialog = screen.getByRole("dialog", { name: "Cartel members decide" });
     expect(within(dialog).getByText(/run_defection\.py/)).toBeInTheDocument();
   });
 });
@@ -381,7 +386,7 @@ describe("App: buttons that used to misbehave", () => {
   it("a failed simulation reports its own error and leaves the run on the desk untouched", async () => {
     await openFirstTender();
     mocked.simulate.mockRejectedValueOnce(new Error("cartel_size must be between 2 and n_firms"));
-    fireEvent.click(screen.getByRole("button", { name: "Set up and play the cartel" }));
+    openMenu("Play the cartel", "Set up a market");
     fireEvent.click(screen.getByRole("button", { name: "Run this market" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("cartel_size must be between 2 and n_firms");
     expect(screen.queryByText(/The scoring stream failed/)).not.toBeInTheDocument();
@@ -391,7 +396,7 @@ describe("App: buttons that used to misbehave", () => {
   it("the run error can be dismissed", async () => {
     await openFirstTender();
     mocked.simulate.mockRejectedValueOnce(new Error("boom"));
-    fireEvent.click(screen.getByRole("button", { name: "Set up and play the cartel" }));
+    openMenu("Play the cartel", "Set up a market");
     fireEvent.click(screen.getByRole("button", { name: "Run this market" }));
     const alert = await screen.findByRole("alert");
     fireEvent.click(within(alert).getByRole("button", { name: "Dismiss" }));
@@ -424,13 +429,13 @@ describe("App: buttons that used to misbehave", () => {
     mocked.postRegulate.mockResolvedValue(makeRegulate());
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    fireEvent.click(screen.getByRole("button", { name: "Be the regulator" }));
+    openMenu("Arms race", "Be the regulator");
     fireEvent.click(screen.getByRole("button", { name: "Run my regulator" }));
     await screen.findByText("What your regulator did");
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Be the regulator" }));
-    expect(screen.getByRole("dialog", { name: "Be the regulator" })).toBeInTheDocument();
+    openMenu("Arms race", "Be the regulator");
+    expect(screen.getByRole("dialog", { name: "Arms race" })).toBeInTheDocument();
     expect(screen.getByText("What your regulator did")).toBeInTheDocument();
     expect(mocked.postRegulate).toHaveBeenCalledTimes(1);
   });
@@ -440,25 +445,79 @@ describe("App: buttons that used to misbehave", () => {
     mocked.postRegulate.mockReturnValue(new Promise((res) => { resolve = res; }));
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    fireEvent.click(screen.getByRole("button", { name: "Be the regulator" }));
+    openMenu("Arms race", "Be the regulator");
     fireEvent.click(screen.getByRole("button", { name: "Run my regulator" }));
     fireEvent.keyDown(window, { key: "Escape" });
     resolve(makeRegulate());
-    fireEvent.click(screen.getByRole("button", { name: "Be the regulator" }));
+    openMenu("Arms race", "Be the regulator");
     expect(await screen.findByText("What your regulator did")).toBeInTheDocument();
     expect(mocked.postRegulate).toHaveBeenCalledTimes(1);
   });
 
-  it("no masthead button is dead: every one is enabled before any data has loaded", async () => {
+  it("the masthead has exactly four menus, all enabled before any data has loaded", async () => {
     mocked.getTour.mockReturnValue(new Promise(() => {}));
     mocked.getAgent.mockReturnValue(new Promise(() => {}));
     mocked.getArmsRace.mockReturnValue(new Promise(() => {}));
     mocked.getDefection.mockReturnValue(new Promise(() => {}));
     render(<App />);
-    for (const name of ["Set up and play the cartel", "Guided tour", "The cartel learns", "Beat the agent", "The arms race", "Be the regulator", "Cartel members decide", "Scoreboard", "About and limits"]) {
-      expect(screen.getByRole("button", { name })).toBeEnabled();
-    }
-    fireEvent.click(screen.getByRole("button", { name: "The arms race" }));
+    const masthead = document.querySelector("header.masthead") as HTMLElement;
+    const buttons = within(masthead).getAllByRole("button");
+    expect(buttons.map((b) => b.textContent)).toEqual(["Play the cartel", "Arms race", "Cartel members decide", "Real tenders"]);
+    buttons.forEach((b) => expect(b).toBeEnabled());
+    openMenu("Arms race", "The arms race");
     expect(await screen.findByText("The arms race is still loading from the backend...")).toBeInTheDocument();
+  });
+});
+
+describe("App: real tenders", () => {
+  async function playRealWindow() {
+    mocked.getRealSummary.mockResolvedValue(makeRealSummary());
+    mocked.getRealWindow.mockResolvedValue(makeRealWindow("italy", 5));
+    mocked.streamRealScores.mockImplementation(async (_w, onEvent) => {
+      scoreEvents(["full_gbm"]).forEach(onEvent);
+    });
+    render(<App />);
+    await screen.findByRole("button", { name: "Open the first tender" });
+    openMenu("Real tenders");
+    fireEvent.click(await screen.findByRole("button", { name: "Play this window on the desk" }));
+  }
+
+  it("says the files are missing when the backend cannot find them", async () => {
+    render(<App />);
+    await screen.findByRole("button", { name: "Open the first tender" });
+    openMenu("Real tenders");
+    expect(await screen.findByText("The real-tender files were not found in C:/nowhere.")).toBeInTheDocument();
+  });
+
+  it("plays a real window on the desk: loads it, scores all its firms through the real stream, labels the firms and closes the menu", async () => {
+    await playRealWindow();
+    await waitFor(() => expect(mocked.getRealWindow).toHaveBeenCalledWith("italy", 5)); // the most labelled-collusive window
+    expect(await screen.findByText("run #1 - real italy - seed 5")).toBeInTheDocument();
+    expect(mocked.streamRealScores).toHaveBeenCalledTimes(1);
+    expect(mocked.streamScores).not.toHaveBeenCalled();
+    expect(mocked.simulate).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getAllByText("#12").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("others (130)").length).toBeGreaterThan(0);
+  });
+
+  it("does not offer Why this score for a real window, and says why", async () => {
+    await playRealWindow();
+    await screen.findByText("run #1 - real italy - seed 5");
+    fireEvent.change(screen.getByLabelText("Tenders played"), { target: { value: String(N) } });
+    fireEvent.click(await screen.findByRole("button", { name: /^full_gbm:/ }));
+    expect(screen.getByText(/not offered for real windows/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Why this score?" })).not.toBeInTheDocument();
+  });
+
+  it("a window that fails to load reports its own error and leaves the run on the desk alone", async () => {
+    mocked.getRealSummary.mockResolvedValue(makeRealSummary());
+    mocked.getRealWindow.mockRejectedValue(new Error("the real-tender files were not found"));
+    await openFirstTender();
+    fireEvent.click(screen.getByRole("button", { name: "Real tenders" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play this window on the desk" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("the real-tender files were not found");
+    expect(screen.queryByText(/The scoring stream failed/)).not.toBeInTheDocument();
+    expect(screen.getByText(/run #1/)).toBeInTheDocument();
   });
 });

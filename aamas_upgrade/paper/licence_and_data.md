@@ -35,3 +35,7 @@ Which of 3(a) or 3(b)? Sending the email to the author is an outward action and 
 The repository has **no LICENSE file**. Without one, others have no right to reuse the code. Choosing a licence
 (for example MIT or Apache-2.0 for code, CC BY 4.0 for the written results) is the authors' and institution's
 decision. Check any university policy on research software before choosing.
+
+## Update 2026-11-16: the focused frontend now has a Real tenders menu
+
+At the user's request the focused frontend (`aamas_upgrade/frontend_focused`) lets a visitor play 30-tender windows of the Italian, Brazilian and Japanese tenders on the desk, with our detectors scoring them live. This shows real bids on screen (with the file's own firm identifiers). The data licence question above is **still open**, and the menu says so. What the code does to limit the exposure: the CSV files are read from outside the repository and never copied into it; derived per-window scores are cached in `aamas_upgrade/cache_real/`, which is gitignored; the menu states the source, the reported CC BY-NC-ND 4.0 licence of the article and that the data file's licence is unverified. Before this build is shown at a booth, posted, or its screenshots published, the authors should decide between recommendations 3(a) and 3(b) above.

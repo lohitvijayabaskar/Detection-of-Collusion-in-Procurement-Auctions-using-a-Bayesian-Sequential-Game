@@ -38,11 +38,12 @@ export function tapeLines(run: Run, upTo: number): TapeLine[] {
     const row = m.bids[i];
     const present = row.map((b, j) => ({ j, r: b === null ? null : b / m.estimate[i] })).filter((x) => x.r !== null) as { j: number; r: number }[];
     const low = present.reduce((a, b) => (b.r < a.r ? b : a), present[0]);
+    const fl = (j: number) => m.labels?.[j] ?? `F${j + 1}`;
     const w = m.winners[i];
     lines.push({
       tender: i + 1,
       kind: "tender",
-      text: `T${pad(i + 1)}  estimate ${m.estimate[i].toFixed(1)}  ${present.length} bids  low F${low ? low.j + 1 : "-"} ${low ? low.r.toFixed(3) : ""}  winner F${w + 1}`,
+      text: `T${pad(i + 1)}  estimate ${m.estimate[i].toFixed(1)}  ${m.n_bids?.[i] ?? present.length} bids  low ${low ? fl(low.j) : "-"} ${low ? low.r.toFixed(3) : ""}  winner ${fl(w)}`,
     });
     const sc = run.scores[i + 1];
     if (sc) {

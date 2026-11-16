@@ -1,4 +1,4 @@
-import type { AgentPolicy, ArmsRaceResult, ChallengeResult, DefectionResult, ExplainResult, Market, Meta, RegulateResult, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
+import type { AgentPolicy, ArmsRaceResult, ChallengeResult, DefectionResult, ExplainResult, Market, Meta, RealSummary, RealWindow, RegulateResult, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -30,6 +30,8 @@ export const postChallenge = (inflation: number, gap: number) => call<ChallengeR
 export const postExplain = (m: Market) => call<ExplainResult>("/api/explain", { bids: m.bids, estimate: m.estimate, seed: m.seed, checkpoints: false });
 export const postRegulate = (far: number, k: number) => call<RegulateResult>("/api/regulate", { far, k });
 export const getDefection = () => call<DefectionResult>("/api/defection");
+export const getRealSummary = () => call<RealSummary>("/api/real/summary");
+export const getRealWindow = (country: string, start: number) => call<RealWindow>(`/api/real/window?country=${encodeURIComponent(country)}&start=${start}`);
 export const simulate = (p: SimParams) => call<Market>("/api/simulate", p);
 
 /** Split a server-sent-events buffer into complete events and the unfinished rest. */
@@ -44,12 +46,11 @@ export function parseSse(buffer: string): { events: StreamEvent[]; rest: string 
   return { events, rest };
 }
 
-/** Stream the detectors' scores for a market: one event per tender from the 10th. */
-export async function streamScores(m: Market, onEvent: (e: StreamEvent) => void, signal?: AbortSignal): Promise<void> {
-  const res = await fetch("/api/score/stream", {
+async function streamEvents(url: string, body: unknown, onEvent: (e: StreamEvent) => void, signal?: AbortSignal): Promise<void> {
+  const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ bids: m.bids, estimate: m.estimate, seed: m.seed }),
+    body: JSON.stringify(body),
     signal,
   });
   if (!res.ok) throw new Error(await errorText(res));
@@ -66,3 +67,11 @@ export async function streamScores(m: Market, onEvent: (e: StreamEvent) => void,
     events.forEach(onEvent);
   }
 }
+
+/** Stream the detectors' scores for a market: one event per tender from the 10th. */
+export const streamScores = (m: Market, onEvent: (e: StreamEvent) => void, signal?: AbortSignal) =>
+  streamEvents("/api/score/stream", { bids: m.bids, estimate: m.estimate, seed: m.seed }, onEvent, signal);
+
+/** The same for a real window: all firms of the window, scored by our detectors (a new window takes about a minute). */
+export const streamRealScores = (w: RealWindow, onEvent: (e: StreamEvent) => void, signal?: AbortSignal) =>
+  streamEvents("/api/real/stream", { ...w.scoring, country: w.info.country }, onEvent, signal);
