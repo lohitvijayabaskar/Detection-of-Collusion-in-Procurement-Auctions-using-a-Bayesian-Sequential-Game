@@ -381,3 +381,16 @@ def real_stream(body: RealStreamBody):
     return StreamingResponse(
         sse(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
     )
+
+
+# ---- the page icon (the demo app only serves /assets and the index page) ----
+
+from fastapi.responses import FileResponse  # noqa: E402
+
+
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon():
+    path = Path(os.environ.get("DEMO_DIST", "")) / "favicon.svg"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="no favicon in this build")
+    return FileResponse(path, media_type="image/svg+xml")

@@ -37,3 +37,16 @@ def test_the_recorded_study_is_internally_consistent():
         assert r["punish"] > 0 or r["war_share"] == 0.0  # no enforcement, no price war
     for b in d["baselines"].values():
         assert b["defection_rate"] == 0.0 and b["war_share"] == 0.0
+
+
+def test_the_page_icon_is_served_from_the_built_frontend_and_404s_when_absent(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setenv("DEMO_DIST", str(tmp_path))
+    client = TestClient(upgrade.app)
+    assert client.get("/favicon.svg").status_code == 404
+    (tmp_path / "favicon.svg").write_text(
+        "<svg xmlns='http://www.w3.org/2000/svg'/>", encoding="utf-8"
+    )
+    r = client.get("/favicon.svg")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/svg+xml"
