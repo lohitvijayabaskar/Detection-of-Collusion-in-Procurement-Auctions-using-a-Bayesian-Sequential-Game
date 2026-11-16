@@ -199,6 +199,31 @@ def play(
     return simulate_market(cfg, mech, rng, params), mech.log
 
 
+def _run(mech: LearningCartel, episodes: int, eps_start: float, eps_end: float):
+    """Train ``mech`` on fresh markets with epsilon falling linearly, yielding (episode, cartel, market, log)."""
+    if episodes > MAX_EPISODES:
+        raise ValueError("too many episodes: training seeds would reach the evaluation range")
+    for e in range(episodes):
+        mech.eps = eps_start + (eps_end - eps_start) * e / max(episodes - 1, 1)
+        m, log = play(mech, TRAIN_SEED0 + e)
+        yield e, mech, m, log
+    mech.eps, mech.learn = 0.0, False  # frozen and greedy once training is over
+
+
+def train_steps(
+    punish: int,
+    episodes: int,
+    seed: int = 0,
+    size: int = agent_mod.CARTEL_SIZE,
+    eps_start: float = 0.3,
+    eps_end: float = 0.02,
+):
+    """Like ``train`` but a generator that yields (episode, cartel, market, log) after every episode, so a caller
+    can watch the members learn. The cartel is frozen when the generator is exhausted."""
+    mech = LearningCartel(punish, size=size, policy="learn", seed=seed, learn=True)
+    yield from _run(mech, episodes, eps_start, eps_end)
+
+
 def train(
     punish: int,
     episodes: int,
@@ -208,14 +233,23 @@ def train(
     eps_end: float = 0.02,
 ):
     """Train one set of learners over ``episodes`` fresh markets with epsilon falling linearly."""
-    if episodes > MAX_EPISODES:
-        raise ValueError("too many episodes: training seeds would reach the evaluation range")
     mech = LearningCartel(punish, size=size, policy="learn", seed=seed, learn=True)
-    for e in range(episodes):
-        mech.eps = eps_start + (eps_end - eps_start) * e / max(episodes - 1, 1)
-        play(mech, TRAIN_SEED0 + e)
-    mech.eps, mech.learn = 0.0, False
+    for _ in _run(mech, episodes, eps_start, eps_end):
+        pass
     return mech
+
+
+def q_summary(mech: LearningCartel) -> dict:
+    """What the members currently prefer, averaged over the cartel's slots: the value of complying (index 0) and of
+    defecting (index 1) for the designated winner and for a cover member, outside a price war."""
+    q = np.mean([lrn.q for lrn in mech.learners], axis=0)
+    return {
+        "winner": [
+            float(q[state_index(0, False), COMPLY]),
+            float(q[state_index(0, False), DEFECT]),
+        ],
+        "cover": [float(q[state_index(1, False), COMPLY]), float(q[state_index(1, False), DEFECT])],
+    }
 
 
 def market_price(m) -> float:

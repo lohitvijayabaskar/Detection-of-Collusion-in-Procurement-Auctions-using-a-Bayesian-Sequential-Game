@@ -214,3 +214,13 @@ button { cursor: pointer; }
 .detcard p { margin: 4px 0; font-size: 13px; }
 .dethead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .detaucs { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; font-family: var(--mono, monospace); color: var(--ink-2); }
+
+.qrow { display: grid; grid-template-columns: 7.5rem 1fr 1fr; gap: 4px 10px; align-items: center; margin: 6px 0; font-size: 12px; }
+.qlabel { font-weight: 600; }
+.qbar { display: grid; grid-template-columns: 3.2rem 1fr; gap: 4px; align-items: center; }
+.qtrack { background: var(--paper-3); height: 0.6rem; border: 1px solid var(--rule); display: block; }
+.qfill { height: 100%; display: block; }
+.qsay { grid-column: 1 / -1; color: var(--ink-2); font-style: italic; }
+
+.drawer .inline label { display: inline-block; margin-right: 12px; }
+.drawer .inline legend { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }

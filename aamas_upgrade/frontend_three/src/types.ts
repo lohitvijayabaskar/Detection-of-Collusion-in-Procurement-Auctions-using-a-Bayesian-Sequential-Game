@@ -252,3 +252,44 @@ export interface RealWindow {
   scoring: { bids: (number | null)[][]; estimate: number[]; seed: number };
   info: { country: string; start: number; firms_in_window: number; firms_shown: number; tender_ids: number[]; labelled_collusive_tenders: number };
 }
+
+export interface LiveQ {
+  winner: [number, number]; // value of complying, of defecting, for the designated winner
+  cover: [number, number]; // the same for a cover member
+}
+export interface LiveRecorded {
+  n_runs: number;
+  defection_rate: { mean: number; min: number; max: number };
+  war_share: { mean: number; min: number; max: number };
+  price: { mean: number; min: number; max: number };
+  alarm_rate?: { mean: number; min: number; max: number };
+}
+export interface LiveProgress {
+  type: "progress";
+  episode: number;
+  epsilon: number;
+  defection_rate: number;
+  war_share: number;
+  price: number;
+  member_payoff: number;
+  q: LiveQ;
+}
+export interface LiveResult extends DefectionEval {
+  type: "result";
+  q: LiveQ;
+  recorded: LiveRecorded | null;
+}
+export type LiveEvent =
+  | { type: "start"; episodes: number; punish: number; size: number }
+  | LiveProgress
+  | { type: "evaluating" }
+  | LiveResult
+  | { type: "done" }
+  | { type: "error"; detail: string };
+export interface LiveRequest {
+  punish: number;
+  size: 4 | 12;
+  episodes: number;
+  seed: number;
+  alarm: boolean;
+}

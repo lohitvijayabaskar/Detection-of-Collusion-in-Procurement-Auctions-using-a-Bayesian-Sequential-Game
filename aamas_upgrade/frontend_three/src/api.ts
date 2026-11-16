@@ -1,4 +1,4 @@
-import type { AgentPolicy, ArmsRaceResult, ChallengeResult, DefectionResult, ExplainResult, Market, Meta, RealSummary, RealWindow, RegulateResult, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
+import type { AgentPolicy, ArmsRaceResult, ChallengeResult, DefectionResult, ExplainResult, LiveEvent, LiveRequest, Market, Meta, RealSummary, RealWindow, RegulateResult, Scoreboard, SimParams, StreamEvent, Tour } from "./types";
 
 async function call<T>(path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
@@ -35,18 +35,18 @@ export const getRealWindow = (country: string, start: number) => call<RealWindow
 export const simulate = (p: SimParams) => call<Market>("/api/simulate", p);
 
 /** Split a server-sent-events buffer into complete events and the unfinished rest. */
-export function parseSse(buffer: string): { events: StreamEvent[]; rest: string } {
+export function parseSse<T = StreamEvent>(buffer: string): { events: T[]; rest: string } {
   const parts = buffer.split("\n\n");
   const rest = parts.pop() ?? "";
-  const events: StreamEvent[] = [];
+  const events: T[] = [];
   for (const block of parts) {
     const line = block.split("\n").find((l) => l.startsWith("data: "));
-    if (line) events.push(JSON.parse(line.slice(6)) as StreamEvent);
+    if (line) events.push(JSON.parse(line.slice(6)) as T);
   }
   return { events, rest };
 }
 
-async function streamEvents(url: string, body: unknown, onEvent: (e: StreamEvent) => void, signal?: AbortSignal): Promise<void> {
+async function streamEvents<T = StreamEvent>(url: string, body: unknown, onEvent: (e: T) => void, signal?: AbortSignal): Promise<void> {
   const res = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -62,7 +62,7 @@ async function streamEvents(url: string, body: unknown, onEvent: (e: StreamEvent
     const { value, done } = await reader.read();
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
-    const { events, rest } = parseSse(buffer);
+    const { events, rest } = parseSse<T>(buffer);
     buffer = rest;
     events.forEach(onEvent);
   }
@@ -75,3 +75,7 @@ export const streamScores = (m: Market, onEvent: (e: StreamEvent) => void, signa
 /** The same for a real window: all firms of the window, scored by our detectors (a new window takes about a minute). */
 export const streamRealScores = (w: RealWindow, onEvent: (e: StreamEvent) => void, signal?: AbortSignal) =>
   streamEvents("/api/real/stream", { ...w.scoring, country: w.info.country }, onEvent, signal);
+
+/** Train the learning cartel members live on the server and stream their progress (one run at a time). */
+export const streamLiveDefection = (req: LiveRequest, onEvent: (e: LiveEvent) => void, signal?: AbortSignal) =>
+  streamEvents<LiveEvent>("/api/defection/live", req, onEvent, signal);

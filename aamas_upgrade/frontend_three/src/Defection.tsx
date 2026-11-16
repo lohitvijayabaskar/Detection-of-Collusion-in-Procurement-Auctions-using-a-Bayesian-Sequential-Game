@@ -45,7 +45,7 @@ const range = (s: Spread, f: (x: number) => string) => `${f(s.mean)} (${f(s.min)
 const CELL: Record<string, string> = { C: "var(--quiet)", D: "var(--stamp)", P: "var(--graphite)", "-": "var(--paper-3)" };
 const CELL_NAME: Record<string, string> = { C: "everyone complied", D: "a member defected", P: "price war", "-": "no cartel decision" };
 
-function Strip({ timeline }: { timeline: string }) {
+export function Strip({ timeline }: { timeline: string }) {
   return (
     <span role="img" aria-label={`Tender by tender: ${timeline}`} style={{ display: "inline-flex", gap: 1 }}>
       {[...timeline].map((c, i) => (

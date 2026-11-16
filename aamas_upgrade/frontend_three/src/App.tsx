@@ -6,6 +6,7 @@ import ArmsRace from "./ArmsRace";
 import Challenge from "./Challenge";
 import Defection from "./Defection";
 import Explain from "./Explain";
+import LiveDefection from "./LiveDefection";
 import Regulate from "./Regulate";
 import DetectorsPanel from "./DetectorsPanel";
 import RealTenders from "./RealTenders";
@@ -383,6 +384,7 @@ export default function App() {
                         label: "Members who defect",
                         node: defection ? <Defection result={defection} /> : <Unavailable what="defection" load={defL} onRetry={reloadDef} />,
                       },
+                      { id: "live", label: "Learn live", node: <LiveDefection /> },
                     ]}
                   />
                 ),

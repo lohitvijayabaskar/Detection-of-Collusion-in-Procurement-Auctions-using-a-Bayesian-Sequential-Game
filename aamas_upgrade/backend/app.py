@@ -394,3 +394,118 @@ def favicon():
     if not path.is_file():
         raise HTTPException(status_code=404, detail="no favicon in this build")
     return FileResponse(path, media_type="image/svg+xml")
+
+
+# ---- Live learning: watch the cartel members learn to comply or defect ----
+
+import threading  # noqa: E402
+from typing import Literal  # noqa: E402
+
+from aamas_upgrade import defect as defect_mod  # noqa: E402
+from aamas_upgrade.run_defection import make_alarm  # noqa: E402
+
+LIVE_WINDOW = 10  # episodes averaged into one progress event
+LIVE_SECONDS = 120  # a run that has not finished after this long no longer blocks the next visitor
+_LIVE = {"until": 0.0}
+_LIVE_LOCK = threading.Lock()
+
+
+class LiveDefectionBody(BaseModel):
+    punish: int = Field(
+        ..., ge=0, le=30, description="tenders of price war after a defection (0 = none)"
+    )
+    size: Literal[4, 12] = Field(4, description="cartel members (of 12 firms)")
+    episodes: int = Field(300, ge=50, le=600)
+    seed: int = Field(0, ge=0, le=1000)
+    alarm: bool = Field(True, description="also score the test markets with our four detectors")
+
+
+def live_take() -> bool:
+    """One live run at a time: they use a lot of CPU. A run that never finished stops blocking after LIVE_SECONDS."""
+    with _LIVE_LOCK:
+        if time.time() < _LIVE["until"]:
+            return False
+        _LIVE["until"] = time.time() + LIVE_SECONDS
+        return True
+
+
+def live_release() -> None:
+    with _LIVE_LOCK:
+        _LIVE["until"] = 0.0
+
+
+def recorded_reference(size: int, punish: int) -> dict | None:
+    """The recorded study's range for the same setting, so a live run can be set beside it."""
+    path = defection_path()
+    if not path.exists():
+        return None
+    runs = [
+        r
+        for r in json.loads(path.read_text(encoding="utf-8"))["runs"]
+        if r["size"] == size and r["punish"] == punish
+    ]
+    if not runs:
+        return None
+    out = {"n_runs": len(runs)}
+    for key in ("defection_rate", "war_share", "price", "alarm_rate"):
+        v = [r[key] for r in runs if key in r]
+        out[key] = {"mean": float(np.mean(v)), "min": float(min(v)), "max": float(max(v))}
+    return out
+
+
+def live_defection_events(body: LiveDefectionBody, store=None):
+    """Train the learning members on fresh markets, yielding a progress event every LIVE_WINDOW episodes, then
+    test the frozen cartel on other fresh markets and yield the result."""
+    yield {"type": "start", "episodes": body.episodes, "punish": body.punish, "size": body.size}
+    window = {"defection": [], "war": [], "price": [], "payoff": []}
+    mech = None
+    for e, mech, market, log in defect_mod.train_steps(
+        body.punish, body.episodes, seed=body.seed, size=body.size
+    ):
+        window["defection"].append(log.defections / log.decisions if log.decisions else 0.0)
+        window["war"].append(log.tenders.count("P") / len(log.tenders))
+        window["price"].append(defect_mod.market_price(market))
+        window["payoff"].append(float(log.reward.sum() / (len(log.tenders) * mech.size)))
+        if (e + 1) % LIVE_WINDOW == 0 or e + 1 == body.episodes:
+            yield {
+                "type": "progress",
+                "episode": e + 1,
+                "epsilon": round(mech.eps, 4),
+                "defection_rate": float(np.mean(window["defection"])),
+                "war_share": float(np.mean(window["war"])),
+                "price": float(np.mean(window["price"])),
+                "member_payoff": float(np.mean(window["payoff"])),
+                "q": defect_mod.q_summary(mech),
+            }
+            window = {k: [] for k in window}
+    yield {"type": "evaluating"}
+    alarm = make_alarm(store or service.get_store()) if body.alarm else None
+    result = defect_mod.evaluate(mech, 12 if body.alarm else 20, alarm)
+    yield {
+        "type": "result",
+        **result,
+        "q": defect_mod.q_summary(mech),
+        "recorded": recorded_reference(body.size, body.punish),
+    }
+    yield {"type": "done"}
+
+
+@app.post("/api/defection/live")
+def defection_live(body: LiveDefectionBody):
+    if not live_take():
+        raise HTTPException(
+            status_code=429, detail="another live run is in progress; try again in a moment"
+        )
+
+    def sse():
+        try:
+            for ev in live_defection_events(body):
+                yield "data: " + json.dumps(ev) + "\n\n"
+        except Exception as e:  # keep the stream well formed for the client
+            yield "data: " + json.dumps({"type": "error", "detail": str(e)}) + "\n\n"
+        finally:
+            live_release()
+
+    return StreamingResponse(
+        sse(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}
+    )
