@@ -14,15 +14,15 @@ here; on a fresh checkout run `npm install` in `demo/frontend` first). Times are
 | Real tenders menu: pre-score the quick-pick windows | `python aamas_upgrade/run_real_cache.py` (needs the real CSV files; see `paper/licence_and_data.md`) | about 5 min | `aamas_upgrade/cache_real/` (derived, not committed) |
 | Be the regulator | start the backend and open the drawer | about 30 s first request | not stored (computed on request) |
 
-Run the apps (the backend serves the focused frontend by default; set `AAMAS_FRONTEND=full` for the earlier one with every scene, or use `aamas_upgrade/start.ps1 [-Frontend full]`):
+Run the apps (the backend serves the three-menu frontend by default; set `AAMAS_FRONTEND=focused` for the four-menu one or `=full` for the earliest with every scene, or use `aamas_upgrade/start.ps1 [-Frontend focused|full]`):
 
 ```bash
 uvicorn aamas_upgrade.backend.app:app --port 8000      # backend; serves the built frontend
-cd aamas_upgrade/frontend_focused && npm run build      # build the focused frontend once (aamas_upgrade/frontend for the full one)
+cd aamas_upgrade/frontend_three && npm run build        # build the three-menu frontend once (frontend_focused, frontend for the others)
 ```
 
 Tests: `python -m pytest -q` (all, about 11 minutes) or `python -m pytest -q aamas_upgrade/tests` (about 1 minute);
-`cd aamas_upgrade/frontend_focused && npm test` (and `aamas_upgrade/frontend` for the earlier one).
+`cd aamas_upgrade/frontend_three && npm test` (and `frontend_focused`, `frontend` for the earlier ones).
 
 Seed ranges (all disjoint, tested where noted): challenge 8000-8005; regulator markets 9000-9219; buyer markets 9300-9519;
 arms race training 10000+ and held-out 50000+, honest 60000+, shifted by multiples of 100000 per repeat (tested);

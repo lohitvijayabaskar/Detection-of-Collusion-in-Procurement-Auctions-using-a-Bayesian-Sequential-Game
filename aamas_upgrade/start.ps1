@@ -1,7 +1,7 @@
 # Start the upgraded app from any folder: backend plus built frontend on http://localhost:8000/
 #   powershell -ExecutionPolicy Bypass -File "C:\Users\Lohit Vijayabaskar\Desktop\Jayati ma'am project-v2\aamas_upgrade\start.ps1"
-#   ... start.ps1 -Frontend full     # the earlier frontend with every scene (default: focused)
-param([ValidateSet("focused", "full")][string]$Frontend = "focused")
+#   ... start.ps1 -Frontend focused  # four menus;  -Frontend full  # the earliest, every scene (default: three menus)
+param([ValidateSet("three", "focused", "full")][string]$Frontend = "three")
 $root = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $root
 $env:AAMAS_FRONTEND = $Frontend
