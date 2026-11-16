@@ -12,9 +12,14 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-os.environ.setdefault(
-    "DEMO_DIST", str(HERE.parent / "frontend" / "dist")
-)  # before the demo app is imported
+# Which built frontend to serve: AAMAS_FRONTEND=focused (default, aamas_upgrade/frontend_focused) or =full
+# (aamas_upgrade/frontend, all scenes). A DEMO_DIST set by the caller wins. Falls back to the other if not built.
+_choice = os.environ.get("AAMAS_FRONTEND", "focused")
+_dirs = {"focused": HERE.parent / "frontend_focused" / "dist", "full": HERE.parent / "frontend" / "dist"}
+_dist = _dirs.get(_choice, _dirs["focused"])
+if not (_dist / "index.html").exists():
+    _dist = next((d for d in _dirs.values() if (d / "index.html").exists()), _dist)
+os.environ.setdefault("DEMO_DIST", str(_dist))  # before the demo app is imported
 
 from fastapi import HTTPException  # noqa: E402
 

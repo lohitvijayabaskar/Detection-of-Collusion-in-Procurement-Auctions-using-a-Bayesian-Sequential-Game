@@ -13,15 +13,15 @@ here; on a fresh checkout run `npm install` in `demo/frontend` first). Times are
 | Defecting members (IMP-13) | `python aamas_upgrade/run_defection.py --episodes 500 --eval 60 --seeds 3` | about 11.5 min | `aamas_upgrade/results/defection.json` |
 | Be the regulator | start the backend and open the drawer | about 30 s first request | not stored (computed on request) |
 
-Run the apps:
+Run the apps (the backend serves the focused frontend by default; set `AAMAS_FRONTEND=full` for the earlier one with every scene, or use `aamas_upgrade/start.ps1 [-Frontend full]`):
 
 ```bash
 uvicorn aamas_upgrade.backend.app:app --port 8000      # backend; serves the built frontend
-cd aamas_upgrade/frontend && npm run build              # build the frontend once
+cd aamas_upgrade/frontend_focused && npm run build      # build the focused frontend once (aamas_upgrade/frontend for the full one)
 ```
 
 Tests: `python -m pytest -q` (all, about 11 minutes) or `python -m pytest -q aamas_upgrade/tests` (about 1 minute);
-`cd aamas_upgrade/frontend && npm test`.
+`cd aamas_upgrade/frontend_focused && npm test` (and `aamas_upgrade/frontend` for the earlier one).
 
 Seed ranges (all disjoint, tested where noted): challenge 8000-8005; regulator markets 9000-9219; buyer markets 9300-9519;
 arms race training 10000+ and held-out 50000+, honest 60000+, shifted by multiples of 100000 per repeat (tested);
