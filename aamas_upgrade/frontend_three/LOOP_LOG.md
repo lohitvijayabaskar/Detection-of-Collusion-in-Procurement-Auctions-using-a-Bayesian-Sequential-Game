@@ -67,3 +67,9 @@ Decision: the CAUGHT highlight will use a lighter green with a distinct hatch an
 ## Log
 
 - M0 done: baseline, audit, direction, contrast ratios. No source files changed.
+- M1 done: `src/metrics.ts` and `src/metrics.test.ts` (23 tests). Checks: tsc clean, `npm test` 237 passed in 22 files, build ok. No UI changed, so no browser pass.
+  - Functions: `reading` (a detector's score, threshold and alarm after t tenders; `ANY_OURS` takes the largest score-minus-threshold margin of our four and alarms if any alarms), `scoredTenders`, `confusion`, `rates`, `auc` (rank method, ties half), `rocCurve` (one point per distinct score, plus the detector's own operating point), `runRecord`, `ledgerRates`.
+  - Undefined values are `null`, never 0 or NaN: a rate with no collusive (or no honest) tenders, an AUC with one class, an operating point when a rate is undefined.
+  - Hand-computed cases in the tests: AUC 1 (perfect), 0 (inverted), 0.5 (constant), 0.875 (ties), null (one class, empty); TP 2, FN 1, FP 1, TN 1 on tenders 10 to 14 giving TPR 2/3 and FPR 1/2; ROC points and AUC 5/6, checked against the trapezoid area; any-of-four margin 0.9 - 0.7 = 0.2 beating -0.3, -0.5 and 0.0.
+  - Corrected while writing the tests: my first hand count for the ROC example said 4/6; recounting the six pairs gives 5/6, and the trapezoid area confirms it. The code was right, the expectation was wrong.
+  - Decision: the market-level ledger verdict is each detector's alarm after the last scored tender, and a run in which a detector never scored is skipped for that detector. Section 4 of the brief did not say, so this is the call.
