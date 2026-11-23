@@ -182,6 +182,11 @@ export function runRecord(run: RunData): RunRecord {
   return { collusive: run.market.truth.collusive, alarmed };
 }
 
+export interface LedgerEntry {
+  id: number; // the run's id
+  record: RunRecord;
+}
+
 export interface LedgerRates {
   collusiveRuns: number;
   alarmedCollusive: number;

@@ -1,7 +1,10 @@
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import AcrossTab from "./AcrossTab";
 import { MIN_SCORED_TENDERS } from "./choreography";
-import { confusion, regulatorLabel, regulatorList, scoredTenders } from "./metrics";
+import { confusion, regulatorLabel, regulatorList, scoredTenders, type LedgerEntry } from "./metrics";
+import RocTab from "./RocTab";
+import Tabs from "./Tabs";
 import type { DetectorInfo, Run } from "./types";
 
 interface RateProps {
@@ -32,6 +35,9 @@ interface Props {
   detectors: DetectorInfo[];
   regulator: string;
   autoOpen: boolean;
+  sim: Record<string, number> | null; // logged macro AUC on simulated markets
+  real: Record<string, number> | undefined; // logged tender-level AUC on real tenders
+  ledger: LedgerEntry[];
   onRegulator: (name: string) => void;
   onAutoOpen: (on: boolean) => void;
   onShow: () => void;
@@ -39,16 +45,67 @@ interface Props {
 }
 
 /** What each regulator caught and missed in the run that just finished, tender by tender. */
-export default function ResultsDialog({ run, detectors, regulator, autoOpen, onRegulator, onAutoOpen, onShow, onClose }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => ref.current?.focus(), []);
+interface CaughtProps {
+  run: Run;
+  detectors: DetectorInfo[];
+  regulator: string;
+  onRegulator: (name: string) => void;
+}
 
+function CaughtTab({ run, detectors, regulator, onRegulator }: CaughtProps) {
   const scored = scoredTenders(run);
   const collusive = scored.filter((t) => run.market.truth.active[t - 1]).length;
   const summary =
     scored.length === 0
       ? `No tender was scored (detectors start at tender ${MIN_SCORED_TENDERS}).`
       : `${scored.length} of ${run.market.n_tenders} tenders were scored (detectors start at tender ${MIN_SCORED_TENDERS}): collusion was active in ${collusive} of them and not in ${scored.length - collusive}.`;
+  return (
+    <div>
+      <p>{summary}</p>
+      <table className="restable">
+        <thead>
+          <tr>
+            <th>Regulator</th>
+            <th title="collusion active, alarm">TP</th>
+            <th title="collusion active, no alarm">FN</th>
+            <th title="no collusion, alarm">FP</th>
+            <th title="no collusion, no alarm">TN</th>
+            <th>TPR</th>
+            <th>FPR</th>
+          </tr>
+        </thead>
+        <tbody>
+          {regulatorList(detectors).map((name) => {
+            const c = confusion(run, name);
+            return (
+              <tr key={name} aria-current={name === regulator ? "true" : undefined}>
+                <th scope="row">
+                  <button type="button" onClick={() => onRegulator(name)}>
+                    {regulatorLabel(name)}
+                  </button>
+                </th>
+                <td className="num">{c.tp}</td>
+                <td className="num">{c.fn}</td>
+                <td className="num">{c.fp}</td>
+                <td className="num">{c.tn}</td>
+                <RateCell hits={c.tp} total={c.tp + c.fn} none="no collusive tenders" kind="caught" />
+                <RateCell hits={c.fp} total={c.fp + c.tn} none="no honest tenders" kind="alarm" />
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="notice">
+        TP: collusion active and an alarm. FN: active, no alarm. FP: no collusion, an alarm. TN: no collusion, no alarm. TPR is TP out of the collusive tenders; FPR is FP out of the honest ones. Each scored tender is one case: the alarm after that many tenders against whether collusion was active in that tender. Cases from one run are not independent.
+      </p>
+    </div>
+  );
+}
+
+export default function ResultsDialog({ run, detectors, regulator, autoOpen, sim, real, ledger, onRegulator, onAutoOpen, onShow, onClose }: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [tab, setTab] = useState("caught");
+  useEffect(() => ref.current?.focus(), []);
 
   // The dialog is modal: the desk's own shortcuts must not fire behind it, and Tab stays inside.
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -58,7 +115,7 @@ export default function ResultsDialog({ run, detectors, regulator, autoOpen, onR
       return;
     }
     if (e.key !== "Tab" || !ref.current) return;
-    const items = [...ref.current.querySelectorAll<HTMLElement>("button:not(:disabled), input")];
+    const items = [...ref.current.querySelectorAll<HTMLElement>("button:not(:disabled), input")].filter((el) => !el.closest("[hidden]"));
     const first = items[0];
     const last = items[items.length - 1];
     const at = document.activeElement;
@@ -88,43 +145,15 @@ export default function ResultsDialog({ run, detectors, regulator, autoOpen, onR
             Close (Esc)
           </button>
         </header>
-        <p>{summary}</p>
-        <table className="restable">
-          <thead>
-            <tr>
-              <th>Regulator</th>
-              <th title="collusion active, alarm">TP</th>
-              <th title="collusion active, no alarm">FN</th>
-              <th title="no collusion, alarm">FP</th>
-              <th title="no collusion, no alarm">TN</th>
-              <th>TPR</th>
-              <th>FPR</th>
-            </tr>
-          </thead>
-          <tbody>
-            {regulatorList(detectors).map((name) => {
-              const c = confusion(run, name);
-              return (
-                <tr key={name} aria-current={name === regulator ? "true" : undefined}>
-                  <th scope="row">
-                    <button type="button" onClick={() => onRegulator(name)}>
-                      {regulatorLabel(name)}
-                    </button>
-                  </th>
-                  <td className="num">{c.tp}</td>
-                  <td className="num">{c.fn}</td>
-                  <td className="num">{c.fp}</td>
-                  <td className="num">{c.tn}</td>
-                  <RateCell hits={c.tp} total={c.tp + c.fn} none="no collusive tenders" kind="caught" />
-                  <RateCell hits={c.fp} total={c.fp + c.tn} none="no honest tenders" kind="alarm" />
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <p className="notice">
-          TP: collusion active and an alarm. FN: active, no alarm. FP: no collusion, an alarm. TN: no collusion, no alarm. TPR is TP out of the collusive tenders; FPR is FP out of the honest ones. Each scored tender is one case: the alarm after that many tenders against whether collusion was active in that tender. Cases from one run are not independent.
-        </p>
+        <Tabs
+          active={tab}
+          onChange={setTab}
+          tabs={[
+            { id: "caught", label: "Caught and missed (this run)", node: <CaughtTab run={run} detectors={detectors} regulator={regulator} onRegulator={onRegulator} /> },
+            { id: "roc", label: "ROC and AUC (this run)", node: <RocTab run={run} detectors={detectors} regulator={regulator} /> },
+            { id: "across", label: "Across runs", node: <AcrossTab run={run} detectors={detectors} ledger={ledger} sim={sim} real={real} /> },
+          ]}
+        />
         <footer>
           <label>
             <input type="checkbox" checked={autoOpen} onChange={(e) => onAutoOpen(e.target.checked)} /> Open after each run

@@ -11,7 +11,7 @@ const RUN = makeRun({ n: 25, earlyAlarms: ["full_gbm"] });
 
 function open(over: Partial<Parameters<typeof ResultsDialog>[0]> = {}, run: Run = RUN) {
   const fns = { onRegulator: vi.fn(), onAutoOpen: vi.fn(), onShow: vi.fn(), onClose: vi.fn() };
-  render(<ResultsDialog run={run} detectors={META.detectors} regulator="full_gbm" autoOpen {...fns} {...over} />);
+  render(<ResultsDialog run={run} detectors={META.detectors} regulator="full_gbm" autoOpen sim={null} real={undefined} ledger={[]} {...fns} {...over} />);
   return fns;
 }
 const rowOf = (name: string) => screen.getByRole("button", { name }).closest("tr") as HTMLElement;
@@ -24,6 +24,31 @@ describe("ResultsDialog", () => {
     expect(dialog).toHaveFocus();
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(within(dialog).getByText("run #1 - cover bidding - seed 7")).toBeInTheDocument();
+  });
+
+  it("has three tabs, starting with what each regulator caught and missed in this run", () => {
+    open();
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Caught and missed (this run)", "ROC and AUC (this run)", "Across runs"]);
+    expect(screen.getByRole("tab", { name: "Caught and missed (this run)" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "Caught and missed (this run)" })).toBeVisible();
+  });
+
+  it("shows the ROC curves of this run on the second tab and the session's runs on the third", () => {
+    open();
+    fireEvent.click(screen.getByRole("tab", { name: "ROC and AUC (this run)" }));
+    expect(screen.getByRole("tabpanel", { name: "ROC and AUC (this run)" })).toBeVisible();
+    expect(screen.getByRole("group", { name: /ROC chart/ })).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Across runs" }));
+    expect(screen.getByText("No simulated run has finished yet this session.")).toBeVisible();
+  });
+
+  it("keeps Tab inside the visible tab, not in the panels that are hidden", () => {
+    open();
+    fireEvent.click(screen.getByRole("tab", { name: "Across runs" }));
+    const last = screen.getByRole("button", { name: "Show on the desk" });
+    last.focus();
+    fireEvent.keyDown(last, { key: "Tab" });
+    expect(screen.getByRole("button", { name: "Close (Esc)" })).toHaveFocus();
   });
 
   it("says how many tenders were scored and what that leaves out", () => {

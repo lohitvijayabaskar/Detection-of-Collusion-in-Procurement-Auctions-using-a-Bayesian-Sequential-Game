@@ -451,6 +451,21 @@ describe("App: the run results pop-up", () => {
     }
   });
 
+  it("keeps a ledger of the finished runs of the session on the third tab", async () => {
+    await openFirstTender();
+    fireEvent.click(screen.getByRole("button", { name: "Run results" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Across runs" }));
+    expect(screen.getByText("1 simulated run this session: 1 with collusion, 0 without.")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole("dialog", { name: "Run results" }), { key: "Escape" });
+    openMenu("Cartel members", "Non-learning members", "Set up a market");
+    fireEvent.click(screen.getByRole("button", { name: "Run this market" }));
+    await screen.findByText(/run #2/);
+    fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.click(screen.getByRole("button", { name: "Run results" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Across runs" }));
+    expect(screen.getByText("2 simulated runs this session: 2 with collusion, 0 without.")).toBeInTheDocument();
+  });
+
   it("puts a regulator picked in the table on the desk, with the lens on", async () => {
     await openFirstTender();
     scrubTo(N);

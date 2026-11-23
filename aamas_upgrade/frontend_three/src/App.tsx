@@ -22,7 +22,7 @@ import LensBar from "./LensBar";
 import { readAutoOpen, writeAutoOpen } from "./prefs";
 import ResultsDialog from "./ResultsDialog";
 import { friendlyError, withDefaults } from "./logic";
-import { tenderVerdicts } from "./metrics";
+import { runRecord, tenderVerdicts, type LedgerEntry } from "./metrics";
 import Stage from "./Stage";
 import { currentRun, ghostRun, initialState, reducer, SPEEDS } from "./store";
 import Unavailable from "./Unavailable";
@@ -294,6 +294,14 @@ export default function App() {
   };
   const closeMenu = () => dispatch({ type: "drawer", drawer: null });
   const isReal = !!run && run.params.mechanism.startsWith("real_");
+  // every finished simulated run joins the session ledger once; real windows are left out, their labels being the source's
+  const [ledger, setLedger] = useState<LedgerEntry[]>([]);
+  const ledgered = useRef<Set<number>>(new Set());
+  useEffect(() => {
+    if (!run || !run.done || run.error || isReal || ledgered.current.has(run.id)) return;
+    ledgered.current.add(run.id);
+    setLedger((l) => [...l, { id: run.id, record: runRecord(run) }]);
+  }, [run, isReal]);
   const verdicts = useMemo(() => (run && state.lens ? tenderVerdicts(run, state.regulator) : null), [run, state.lens, state.regulator]);
   const openDetector = (name: string) => dispatch({ type: "drawer", drawer: { kind: "detector", name } });
 
@@ -383,6 +391,9 @@ export default function App() {
           detectors={meta.detectors}
           regulator={state.regulator}
           autoOpen={autoOpen}
+          sim={scoreboard?.simulated_macro_auc ?? null}
+          real={valueOf(realL)?.scores}
+          ledger={ledger}
           onRegulator={(name) => dispatch({ type: "setRegulator", name })}
           onAutoOpen={(on) => {
             setAutoOpen(on);
