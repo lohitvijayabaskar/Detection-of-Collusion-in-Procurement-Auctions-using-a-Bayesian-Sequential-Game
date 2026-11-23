@@ -339,3 +339,4 @@ button { cursor: pointer; }
 .touring .dial svg { height: 32px; }
 .touring .dial.small { padding: 2px 8px; }
 .restable td.verdict.alarm { color: var(--stamp); font-weight: 700; font-family: var(--mono); }
+.touring .dial:not(.small) .readout + .readout { display: none; }

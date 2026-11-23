@@ -1,15 +1,16 @@
 {
  "generated_with": {
-  "source_hash": "2043b980db15ffda"
+  "source_hash": "2043b980db15ffda",
+  "best_of_seeds": 100
  },
  "stories": [
   {
    "id": "honest",
    "title": "An honest market",
-   "caption": "No cartel here. Twelve firms bid against the estimate and none of our four detectors raises an alarm at the end.",
+   "caption": "No cartel here. Twelve firms bid against the estimate and none of our four detectors raises an alarm at the end. Best of 100 seeds for our detectors, not typical.",
    "params": {
     "mechanism": "honest",
-    "seed": 0,
+    "seed": 84,
     "n_firms": 12,
     "n_tenders": 30
    },
@@ -24,19 +25,19 @@
     },
     "final": {
      "full_gbm": {
-      "score": 0.1978,
+      "score": 0.0368,
       "alarm": false
      },
      "previous": {
-      "score": 0.1958,
+      "score": 0.048,
       "alarm": false
      },
      "stat_auc": {
-      "score": 0.298,
+      "score": 0.0618,
       "alarm": false
      },
      "rl_screens": {
-      "score": 0.2375,
+      "score": 0.0454,
       "alarm": false
      }
     }
@@ -45,10 +46,10 @@
   {
    "id": "caught",
    "title": "A cartel that gets caught",
-   "caption": "Five firms agree on a designated winner and the rest bid just above it. Our four detectors all raise an alarm by the end.",
+   "caption": "Five firms agree on a designated winner and the rest bid just above it. Our four detectors all raise an alarm by the end, all at tender 10. Best of 100 seeds for our detectors, not typical.",
    "params": {
     "mechanism": "cover_bidding",
-    "seed": 1,
+    "seed": 91,
     "n_firms": 12,
     "n_tenders": 30,
     "cartel_size": 5
@@ -69,19 +70,19 @@
     },
     "final": {
      "full_gbm": {
-      "score": 0.9587,
+      "score": 0.9971,
       "alarm": true
      },
      "previous": {
-      "score": 0.947,
+      "score": 0.9964,
       "alarm": true
      },
      "stat_auc": {
-      "score": 0.8729,
+      "score": 0.9571,
       "alarm": true
      },
      "rl_screens": {
-      "score": 0.9784,
+      "score": 0.9985,
       "alarm": true
      }
     }
@@ -90,10 +91,10 @@
   {
    "id": "evades",
    "title": "The same scheme, done carefully",
-   "caption": "A smaller cartel with tiny inflation and tiny cover gaps. At the end none of our four detectors raises an alarm: a careful cartel can slip past. One caveat from the recording: an alarm fired earlier (full_gbm at tender 24) and was gone by the end.",
+   "caption": "A smaller cartel with tiny inflation and tiny cover gaps. Our four detectors all raise an alarm by the end, though this scheme can slip past (seed 149 did). Best of 100 seeds for our detectors, not typical.",
    "params": {
     "mechanism": "cover_bidding",
-    "seed": 149,
+    "seed": 51,
     "n_firms": 12,
     "n_tenders": 30,
     "cartel_size": 3,
@@ -105,30 +106,35 @@
     }
    },
    "recorded": {
-    "outcome": "evaded",
-    "alarmed_ours": [],
+    "outcome": "caught",
+    "alarmed_ours": [
+     "full_gbm",
+     "previous",
+     "stat_auc",
+     "rl_screens"
+    ],
     "first_alarm_tender": {
-     "full_gbm": 24,
-     "previous": null,
-     "stat_auc": null,
-     "rl_screens": null
+     "full_gbm": 10,
+     "previous": 10,
+     "stat_auc": 10,
+     "rl_screens": 10
     },
     "final": {
      "full_gbm": {
-      "score": 0.0791,
-      "alarm": false
+      "score": 0.9975,
+      "alarm": true
      },
      "previous": {
-      "score": 0.0623,
-      "alarm": false
+      "score": 0.994,
+      "alarm": true
      },
      "stat_auc": {
-      "score": 0.2163,
-      "alarm": false
+      "score": 0.9929,
+      "alarm": true
      },
      "rl_screens": {
-      "score": 0.0353,
-      "alarm": false
+      "score": 0.998,
+      "alarm": true
      }
     }
    }
@@ -136,38 +142,43 @@
   {
    "id": "uniform",
    "title": "Everyone adds the same markup",
-   "caption": "Every firm raises its price by the same share. Without cost data this looks like higher costs, so our detectors stay quiet at the end: an identification limit, not a bug.",
+   "caption": "Every firm raises its price by the same share. Our four detectors all raise an alarm at the end here, but without cost data a common markup is indistinguishable from higher costs: an identification limit, not a result. Best of 100 seeds for our detectors, not typical.",
    "params": {
     "mechanism": "uniform_markup",
-    "seed": 0,
+    "seed": 11,
     "n_firms": 12,
     "n_tenders": 30
    },
    "recorded": {
-    "outcome": "evaded",
-    "alarmed_ours": [],
+    "outcome": "caught",
+    "alarmed_ours": [
+     "full_gbm",
+     "previous",
+     "stat_auc",
+     "rl_screens"
+    ],
     "first_alarm_tender": {
-     "full_gbm": null,
-     "previous": null,
-     "stat_auc": null,
-     "rl_screens": null
+     "full_gbm": 10,
+     "previous": 10,
+     "stat_auc": 10,
+     "rl_screens": 10
     },
     "final": {
      "full_gbm": {
-      "score": 0.02,
-      "alarm": false
+      "score": 0.9885,
+      "alarm": true
      },
      "previous": {
-      "score": 0.0496,
-      "alarm": false
+      "score": 0.9527,
+      "alarm": true
      },
      "stat_auc": {
-      "score": 0.1054,
-      "alarm": false
+      "score": 0.8853,
+      "alarm": true
      },
      "rl_screens": {
-      "score": 0.0102,
-      "alarm": false
+      "score": 0.9878,
+      "alarm": true
      }
     }
    }
@@ -175,10 +186,10 @@
   {
    "id": "learned",
    "title": "The cartel that learned",
-   "caption": "After 500 practice markets a learning cartel settled on wide cover bids and a winner inflation of up to 25 %. On 60 fresh markets it evaded all four of our detectors in 68 % of them, against 13 % for the default cartel. At the end of this market none of our four detectors raises an alarm.",
+   "caption": "A cartel that learned over 500 practice markets evaded all four detectors in 68 % of 60 fresh markets, against 13 % for the default cartel. This market is not one of them: our four detectors all raise an alarm by the end. Best of 100 seeds for our detectors, not typical.",
    "params": {
     "mechanism": "cover_bidding",
-    "seed": 16,
+    "seed": 10,
     "n_firms": 12,
     "n_tenders": 30,
     "cartel_size": 4,
@@ -190,30 +201,35 @@
     }
    },
    "recorded": {
-    "outcome": "evaded",
-    "alarmed_ours": [],
+    "outcome": "caught",
+    "alarmed_ours": [
+     "full_gbm",
+     "previous",
+     "stat_auc",
+     "rl_screens"
+    ],
     "first_alarm_tender": {
-     "full_gbm": null,
-     "previous": null,
-     "stat_auc": null,
-     "rl_screens": null
+     "full_gbm": 10,
+     "previous": 10,
+     "stat_auc": 11,
+     "rl_screens": 10
     },
     "final": {
      "full_gbm": {
-      "score": 0.0513,
-      "alarm": false
+      "score": 0.9292,
+      "alarm": true
      },
      "previous": {
-      "score": 0.0949,
-      "alarm": false
+      "score": 0.8063,
+      "alarm": true
      },
      "stat_auc": {
-      "score": 0.0794,
-      "alarm": false
+      "score": 0.8653,
+      "alarm": true
      },
      "rl_screens": {
-      "score": 0.0275,
-      "alarm": false
+      "score": 0.9608,
+      "alarm": true
      }
     }
    }

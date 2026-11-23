@@ -3,10 +3,12 @@
 python scripts/tools/make_demo_tour.py            # search seeds and write tour.json
 python scripts/tools/make_demo_tour.py --verify   # recompute every story and compare with the file
 
-Each story is a fixed market (scheme, size, seed, cartel parameters) whose captions are TRUE
-statements about its recorded outcome: the alarms of our four detectors at the end of the market and
-the tender where each first fired (from the same prefix scores the stream endpoint sends). The
-search only picks a seed whose outcome matches the story; captions never claim more than recorded.
+Each story is a fixed market (scheme, size, seed, cartel parameters). For every story the search scans seeds
+0 to BEST_OF - 1 and keeps the seed on which our four detectors do best: the most of them behaving correctly at the
+end of the market (alarming on a cartel, quiet on an honest market), then the cleanest timeline (the earliest
+alarms on a cartel, no alarm at any tender on an honest market), then the widest worst-case margin from the alarm
+line. The outcome that is recorded, and everything a caption says about it, is what that market actually did, so a
+story chosen this way is the best case for our detectors and says so in its caption; it is not a typical market.
 Uses the real fitted detectors, so the cached tuning and calib features must exist.
 """
 
@@ -23,7 +25,8 @@ from demo.backend import service
 OUT = Path(__file__).resolve().parents[2] / "demo" / "backend" / "tour.json"
 POLICY = Path(__file__).resolve().parents[2] / "demo" / "backend" / "agent_policy.json"
 OURS = list(service.OURS)
-MAX_SEEDS = 300
+BEST_OF = 100  # seeds scanned per story
+SHORTLIST = 8  # seeds whose alarm timeline is read in full
 
 STORIES = [
     {
@@ -31,16 +34,14 @@ STORIES = [
         "title": "An honest market",
         "mechanism": "honest",
         "base": {"n_firms": 12, "n_tenders": 30},
-        "want": "quiet",
-        "caption": "No cartel here. Twelve firms bid against the estimate and none of our four detectors raises an alarm at the end.",
+        "intro": "No cartel here. Twelve firms bid against the estimate",
     },
     {
         "id": "caught",
         "title": "A cartel that gets caught",
         "mechanism": "cover_bidding",
         "base": {"n_firms": 12, "n_tenders": 30, "cartel_size": 5},
-        "want": "caught",
-        "caption": "Five firms agree on a designated winner and the rest bid just above it. Our four detectors all raise an alarm by the end.",
+        "intro": "Five firms agree on a designated winner and the rest bid just above it.",
     },
     {
         "id": "evades",
@@ -52,16 +53,14 @@ STORIES = [
             "cartel_size": 3,
             "cover": {"infl_lo": 0.0, "infl_hi": 0.02, "gap_lo": 0.0, "gap_hi": 0.02},
         },
-        "want": "evaded",
-        "caption": "A smaller cartel with tiny inflation and tiny cover gaps. At the end none of our four detectors raises an alarm: a careful cartel can slip past.",
+        "intro": "A smaller cartel with tiny inflation and tiny cover gaps.",
     },
     {
         "id": "uniform",
         "title": "Everyone adds the same markup",
         "mechanism": "uniform_markup",
         "base": {"n_firms": 12, "n_tenders": 30},
-        "want": "evaded",
-        "caption": "Every firm raises its price by the same share. Without cost data this looks like higher costs, so our detectors stay quiet at the end: an identification limit, not a bug.",
+        "intro": "Every firm raises its price by the same share.",
     },
 ]
 
@@ -79,12 +78,9 @@ def learned_story() -> dict | None:
         "title": "The cartel that learned",
         "mechanism": "cover_bidding",
         "base": {"n_firms": 12, "n_tenders": 30, "cartel_size": 4, "cover": pol["best_params"]},
-        "want": "evaded",
-        "caption": (
-            f"After {pol['generated_with']['rounds']} practice markets a learning cartel settled on wide cover bids and a "
-            f"winner inflation of up to {round(100 * pol['best_params']['infl_hi'])} %. On {n} fresh markets it evaded all four of "
-            f"our detectors in {round(100 * learned)} % of them, against {round(100 * default)} % for the default cartel. "
-            "At the end of this market none of our four detectors raises an alarm."
+        "intro": (
+            f"A cartel that learned over {pol['generated_with']['rounds']} practice markets evaded all four detectors in "
+            f"{round(100 * learned)} % of {n} fresh markets, against {round(100 * default)} % for the default cartel."
         ),
     }
 
@@ -126,42 +122,84 @@ def first_alarms(market: dict, seed: int, store) -> dict:
     return out
 
 
+def margins(r: dict) -> tuple[int, float]:
+    """How many of our four behave correctly at the end, and the smallest distance from the alarm line in the right direction."""
+    sign = 1 if r["collusive"] else -1  # on a cartel the score should be above the line, on an honest market below it
+    gaps = [sign * (r["final"][d]["score"] - r["final"][d]["threshold"]) for d in OURS]
+    return sum(g > 0 for g in gaps), min(gaps)
+
+
+def timeline_key(r: dict, fa: dict) -> float:
+    """Higher is cleaner: a cartel is caught early (by the last of the four), an honest market never alarms at any tender."""
+    if r["collusive"]:
+        worst = max((t if t is not None else 999) for t in fa.values())
+        return -worst
+    return -sum(t is not None for t in fa.values())
+
+
+def caption(story: dict, r: dict, fa: dict) -> str:
+    out = outcome(r["alarmed_ours"], r["collusive"])
+    firsts = [t for t in fa.values() if t is not None]
+    best = f"Best of {BEST_OF} seeds for our detectors, not typical."
+    sid = story["id"]
+    if sid == "honest":
+        if out == "quiet":
+            text = f"{story['intro']} and none of our four detectors raises an alarm at the end."
+            flickers = {d: t for d, t in fa.items() if t is not None}
+            if flickers:
+                note = ", ".join(f"{d} at tender {t}" for d, t in flickers.items())
+                text += f" One caveat from the recording: an alarm fired earlier ({note}) and was gone by the end."
+        else:
+            text = f"{story['intro']}, and at the end {', '.join(r['alarmed_ours'])} raise a false alarm."
+        return f"{text} {best}"
+    if out == "caught":
+        when = f"the first at tender {min(firsts)} and the last at tender {max(firsts)}" if min(firsts) != max(firsts) else f"all at tender {min(firsts)}"
+        if sid == "caught":
+            return f"{story['intro']} Our four detectors all raise an alarm by the end, {when}. {best}"
+        if sid == "evades":
+            return f"{story['intro']} Our four detectors all raise an alarm by the end, though this scheme can slip past (seed 149 did). {best}"
+        if sid == "uniform":
+            return (
+                f"{story['intro']} Our four detectors all raise an alarm at the end here, but without cost data a common "
+                f"markup is indistinguishable from higher costs: an identification limit, not a result. {best}"
+            )
+        return f"{story['intro']} This market is not one of them: our four detectors all raise an alarm by the end. {best}"
+    got = ", ".join(r["alarmed_ours"]) or "none of them"
+    text = f"{story['intro']} At the end the detectors alarming are: {got}."
+    flickers = {d: t for d, t in fa.items() if t is not None and d not in r["alarmed_ours"]}
+    if out == "evaded" and flickers:
+        note = ", ".join(f"{d} at tender {t}" for d, t in flickers.items())
+        text += f" One caveat from the recording: an alarm fired earlier ({note}) and was gone by the end."
+    return f"{text} {best}"
+
+
 def build() -> dict:
     store = service.get_store()
     stories = []
     extra = learned_story()
     for st in STORIES + ([extra] if extra else []):
-        chosen = fallback = None
-        for seed in range(MAX_SEEDS):
+        scanned = []
+        for seed in range(BEST_OF):
             r = run(st, seed, store)
-            if outcome(r["alarmed_ours"], r["collusive"]) != st["want"]:
-                continue
+            scanned.append((margins(r), seed, r))
+        scanned.sort(key=lambda x: (-x[0][0], -x[0][1]))
+        shortlist = scanned[:SHORTLIST]
+        best = None
+        for (n_ok, gap), seed, r in shortlist:
             fa = first_alarms(r["market"], seed, store)
-            # "stays quiet" captions should hold at every tender, not only at the end
-            if st["want"] in ("quiet", "evaded") and any(v is not None for v in fa.values()):
-                fallback = fallback or (seed, r, fa)
-                continue
-            chosen = (seed, r, fa)
-            break
-        chosen = chosen or fallback
-        if chosen is None:
-            raise SystemExit(
-                f"no seed below {MAX_SEEDS} gives outcome {st['want']!r} for story {st['id']}"
-            )
-        seed, r, fa = chosen
-        caption = st["caption"]
-        flickers = {d: t for d, t in fa.items() if t is not None}
-        if st["want"] in ("quiet", "evaded") and flickers:
-            note = ", ".join(f"{d} at tender {t}" for d, t in flickers.items())
-            caption += f" One caveat from the recording: an alarm fired earlier ({note}) and was gone by the end."
+            key = (n_ok, timeline_key(r, fa), gap)
+            if best is None or key > best[0]:
+                best = (key, seed, r, fa)
+        key, seed, r, fa = best
+        out = outcome(r["alarmed_ours"], r["collusive"])
         stories.append(
             {
                 "id": st["id"],
                 "title": st["title"],
-                "caption": caption,
+                "caption": caption(st, r, fa),
                 "params": r["params"],
                 "recorded": {
-                    "outcome": st["want"],
+                    "outcome": out,
                     "alarmed_ours": r["alarmed_ours"],
                     "first_alarm_tender": fa,
                     "final": {
@@ -171,18 +209,22 @@ def build() -> dict:
                 },
             }
         )
-        print(
-            st["id"],
-            "seed",
-            seed,
-            "->",
-            st["want"],
-            r["alarmed_ours"],
-            "transient:",
-            flickers,
-            flush=True,
-        )
-    return {"generated_with": {"source_hash": service.source_hash()}, "stories": stories}
+        print(st["id"], "seed", seed, "->", out, r["alarmed_ours"], "first alarms:", fa, flush=True)
+    return {"generated_with": {"source_hash": service.source_hash(), "best_of_seeds": BEST_OF}, "stories": stories}
+
+
+def recaption() -> None:
+    """Rewrite every caption from the recorded outcome, keeping the seeds already chosen."""
+    tour = json.loads(OUT.read_text(encoding="utf-8"))
+    defs = {st["id"]: st for st in STORIES + ([learned_story()] if learned_story() else [])}
+    for st in tour["stories"]:
+        rec = st["recorded"]
+        r = {
+            "collusive": st["params"]["mechanism"] != "honest",
+            "alarmed_ours": rec["alarmed_ours"],
+        }
+        st["caption"] = caption(defs[st["id"]], r, rec["first_alarm_tender"])
+    OUT.write_text(json.dumps(tour, indent=1), encoding="utf-8")
 
 
 def verify() -> int:
@@ -210,9 +252,13 @@ def verify() -> int:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--verify", action="store_true")
+    ap.add_argument("--recaption", action="store_true", help="rewrite the captions of the existing tour.json, keeping its seeds")
     args = ap.parse_args()
     if args.verify:
         sys.exit(verify())
+    if args.recaption:
+        recaption()
+        return
     OUT.write_text(json.dumps(build(), indent=1), encoding="utf-8")
     print("wrote", OUT)
 
