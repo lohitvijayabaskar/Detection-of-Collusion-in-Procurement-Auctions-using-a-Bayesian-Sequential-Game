@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { activeBands, armsRaceReading, bannerState, cartelRun, firstAlarm, lensLegend, runningMean, tapeLines, wilson, withDefaults } from "./logic";
+import { armsRaceReading, bannerState, cartelRun, firstAlarm, lensLegend, runningMean, tapeLines, verdictBands, wilson, withDefaults } from "./logic";
 import { makeRace, makeRun, makeScores } from "./test/fixtures";
 
-describe("activeBands", () => {
-  it("merges consecutive active tenders into one band", () => {
-    expect(activeBands([true, true, false, true], 4)).toEqual([
-      { from: 0.5, to: 2.5 },
-      { from: 3.5, to: 4.5 },
+describe("verdictBands", () => {
+  it("merges consecutive tenders with the same verdict into one band and skips none", () => {
+    expect(verdictBands(["none", "caught", "caught", "missed", "none"], 5)).toEqual([
+      { from: 1.5, to: 3.5, kind: "caught" },
+      { from: 3.5, to: 4.5, kind: "missed" },
     ]);
   });
-  it("ignores tenders after t and inactive ones", () => {
-    expect(activeBands([false, true, true, true], 2)).toEqual([{ from: 1.5, to: 2.5 }]);
-    expect(activeBands([false, false], 2)).toEqual([]);
+  it("ignores tenders after t, and starts a new band after a gap", () => {
+    expect(verdictBands(["missed", "missed", "none", "missed"], 2)).toEqual([{ from: 0.5, to: 2.5, kind: "missed" }]);
+    expect(verdictBands(["missed", "none", "missed"], 3)).toEqual([
+      { from: 0.5, to: 1.5, kind: "missed" },
+      { from: 2.5, to: 3.5, kind: "missed" },
+    ]);
+    expect(verdictBands(["none", "none"], 2)).toEqual([]);
   });
 });
 

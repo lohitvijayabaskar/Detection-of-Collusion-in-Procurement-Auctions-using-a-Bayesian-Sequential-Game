@@ -68,6 +68,13 @@ describe("store", () => {
     expect(s.lens).toBe(true);
   });
 
+  it("remembers which regulator the lens shows, starting with full_gbm", () => {
+    expect(initialState.regulator).toBe("full_gbm");
+    const s = reducer(initialState, { type: "setRegulator", name: "pub:benford" });
+    expect(s.regulator).toBe("pub:benford");
+    expect(reducer(s, { type: "toggleLens" }).regulator).toBe("pub:benford");
+  });
+
   it("the ghost is the newest pinned run, else the previous run", () => {
     let s = started(started(started(initialState, 1), 2), 3);
     expect(ghostRun(s)?.id).toBe(2);

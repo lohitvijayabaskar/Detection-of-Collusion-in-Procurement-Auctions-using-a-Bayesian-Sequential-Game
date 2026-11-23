@@ -1,3 +1,4 @@
+import { MIN_SCORED_TENDERS } from "./choreography";
 import { OURS } from "./logic";
 import type { DetScore, Run, Scores } from "./types";
 
@@ -45,23 +46,67 @@ export function scoredTenders(run: RunData): number[] {
     .sort((a, b) => a - b);
 }
 
-/** One entry per scored tender t: the truth of tender t and the detector's reading after t tenders. */
-function labelled(run: RunData, detector: string): { y: boolean; r: DetScore }[] {
+/** One entry per scored tender t up to `upTo`: the truth of tender t and the detector's reading after t tenders. */
+function labelled(run: RunData, detector: string, upTo = Infinity): { y: boolean; r: DetScore }[] {
   const out: { y: boolean; r: DetScore }[] = [];
   for (const t of scoredTenders(run)) {
+    if (t > upTo) break;
     const r = reading(run.scores[t], detector);
     if (r !== undefined) out.push({ y: run.market.truth.active[t - 1] === true, r });
   }
   return out;
 }
 
-export function confusion(run: RunData, detector: string): Confusion {
+export function confusion(run: RunData, detector: string, upTo = Infinity): Confusion {
   const c: Confusion = { tp: 0, fn: 0, fp: 0, tn: 0 };
-  for (const { y, r } of labelled(run, detector)) {
+  for (const { y, r } of labelled(run, detector, upTo)) {
     if (y) c[r.alarm ? "tp" : "fn"] += 1;
     else c[r.alarm ? "fp" : "tn"] += 1;
   }
   return c;
+}
+
+/**
+ * What the lens says about one tender for the chosen regulator. `warmup`: collusion is active but no detector scores before
+ * the tenth tender. `pending`: collusion is active and the score has not arrived yet.
+ */
+export type TenderVerdict = "caught" | "missed" | "false_alarm" | "warmup" | "pending" | "none";
+
+/** One verdict per tender of the market, whatever the playhead; callers show the ones up to it. */
+export function tenderVerdicts(run: RunData, detector: string): TenderVerdict[] {
+  return run.market.truth.active.map((active, i): TenderVerdict => {
+    const t = i + 1;
+    if (t < MIN_SCORED_TENDERS) return active ? "warmup" : "none";
+    const r = run.scores[t] ? reading(run.scores[t], detector) : undefined;
+    if (!r) return active ? "pending" : "none";
+    if (active) return r.alarm ? "caught" : "missed";
+    return r.alarm ? "false_alarm" : "none";
+  });
+}
+
+export const verdictSays: Record<TenderVerdict, string> = {
+  caught: "collusion active, caught",
+  missed: "collusion active, missed",
+  false_alarm: "no collusion, false alarm",
+  warmup: "collusion active, not scored yet",
+  pending: "collusion active, score not in yet",
+  none: "no collusion",
+};
+
+export function regulatorLabel(detector: string): string {
+  return detector === ANY_OURS ? "any of our four" : detector.replace("pub:", "");
+}
+
+/** The sentence under the graph: what the chosen regulator did on the scored tenders played so far. */
+export function lensSummary(run: RunData, detector: string, playhead: number): string {
+  const label = regulatorLabel(detector);
+  const c = confusion(run, detector, playhead);
+  const collusive = c.tp + c.fn;
+  const honest = c.fp + c.tn;
+  if (collusive + honest === 0) return `${label} has not scored yet (it needs ${MIN_SCORED_TENDERS} tenders).`;
+  const caught = collusive > 0 ? `${c.tp} of ${collusive} collusive ${collusive === 1 ? "tender" : "tenders"} caught` : "no collusive tenders scored";
+  const false_ = honest > 0 ? `${c.fp} false ${c.fp === 1 ? "alarm" : "alarms"} in ${honest} honest ${honest === 1 ? "tender" : "tenders"}` : "no honest tenders scored";
+  return `${label}: ${caught}, ${false_}.`;
 }
 
 /** A rate whose denominator is 0 is null, never 0 or NaN. */

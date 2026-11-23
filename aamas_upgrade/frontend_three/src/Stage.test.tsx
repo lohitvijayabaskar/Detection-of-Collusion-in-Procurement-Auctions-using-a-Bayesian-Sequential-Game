@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { buildBeats } from "./choreography";
 import Stage, { geometry, H, niceTicks, W } from "./Stage";
+import { tenderVerdicts } from "./metrics";
 import { makeRun } from "./test/fixtures";
 
 describe("geometry", () => {
@@ -33,12 +34,13 @@ describe("niceTicks", () => {
   });
 });
 
-function renderStage(opts: { elapsed?: number; animating?: boolean; playhead?: number; lens?: boolean; pinned?: number | null; collusive?: boolean } = {}) {
-  const run = makeRun({ withScores: false, collusive: opts.collusive });
+// `alarms` gives the run scores in which those detectors alarm before the last tender; without it the run has no scores
+function renderStage(opts: { elapsed?: number; animating?: boolean; playhead?: number; lens?: boolean; pinned?: number | null; collusive?: boolean; alarms?: string[] } = {}) {
+  const run = makeRun({ withScores: opts.alarms !== undefined, earlyAlarms: opts.alarms, collusive: opts.collusive });
   const playhead = opts.playhead ?? 0;
   const beats = opts.animating === false ? null : buildBeats(run.market.bids[playhead], run.market.estimate[playhead], run.market.winners[playhead], 1);
   const onPin = vi.fn();
-  const view = render(<Stage run={run} playhead={playhead} elapsed={opts.elapsed ?? 0} beats={beats} lens={opts.lens ?? false} pinnedFirm={opts.pinned ?? null} reduced={false} onPinFirm={onPin} />);
+  const view = render(<Stage run={run} playhead={playhead} elapsed={opts.elapsed ?? 0} beats={beats} lens={opts.lens ?? false} verdicts={opts.lens ? tenderVerdicts(run, "full_gbm") : null} pinnedFirm={opts.pinned ?? null} reduced={false} onPinFirm={onPin} />);
   return { run, beats, onPin, view, svg: view.container.querySelector("svg")! };
 }
 
@@ -62,11 +64,11 @@ describe("Stage", () => {
   it("opens the bids, shows ratios and ranks, and rings the winner after ranking", () => {
     const run = makeRun({ withScores: false });
     const beats = buildBeats(run.market.bids[0], run.market.estimate[0], run.market.winners[0], 1);
-    const { container, unmount } = render(<Stage run={run} playhead={0} elapsed={beats.winnerAt - 5} beats={beats} lens={false} pinnedFirm={null} reduced={false} onPinFirm={() => {}} />);
+    const { container, unmount } = render(<Stage run={run} playhead={0} elapsed={beats.winnerAt - 5} beats={beats} lens={false} verdicts={null} pinnedFirm={null} reduced={false} onPinFirm={() => {}} />);
     expect(screen.getByText("1.000")).toBeInTheDocument(); // firm 1 bid 100 on an estimate of 100
     expect(container.querySelectorAll("circle[stroke='var(--stamp)']")).toHaveLength(0);
     unmount();
-    render(<Stage run={run} playhead={0} elapsed={beats.winnerAt + 200} beats={beats} lens={false} pinnedFirm={null} reduced={false} onPinFirm={() => {}} />);
+    render(<Stage run={run} playhead={0} elapsed={beats.winnerAt + 200} beats={beats} lens={false} verdicts={null} pinnedFirm={null} reduced={false} onPinFirm={() => {}} />);
     expect(screen.getByText("#1")).toBeInTheDocument();
     expect(document.querySelectorAll("circle[stroke='var(--stamp)']")).toHaveLength(1);
   });
@@ -86,23 +88,31 @@ describe("Stage", () => {
     expect(on.svg.querySelectorAll("circle[fill='var(--ours)']").length).toBeGreaterThan(0);
   });
 
-  it("marks the tenders in which collusion is active as red hatched bands, only when the lens is on", () => {
-    const off = renderStage({ animating: false, playhead: 6, lens: false });
-    expect(off.svg.querySelectorAll("rect.truth-band")).toHaveLength(0);
-    expect(screen.queryByText(/collusion active/)).not.toBeInTheDocument();
+  const bandsOf = (svg: SVGSVGElement) => [...svg.querySelectorAll("rect.truth-band")].map((b) => `${b.getAttribute("class")!.split(" ")[1]} ${b.getAttribute("fill")}`);
+
+  it("draws one hatched band per run of tenders with the same verdict, only when the lens is on", () => {
+    const off = renderStage({ animating: false, playhead: 15, lens: false, alarms: ["full_gbm"] });
+    expect(bandsOf(off.svg)).toEqual([]);
     off.view.unmount();
-    // active in tenders 2 to 5 of the 6 played: one band
-    const on = renderStage({ animating: false, playhead: 6, lens: true });
-    const bands = on.svg.querySelectorAll("rect.truth-band");
-    expect(bands).toHaveLength(1);
-    expect(bands[0]).toHaveAttribute("fill", "url(#collusion-hatch)");
-    expect(screen.getByText("collusion active: 4 of 6 tenders played")).toBeInTheDocument();
+    // collusion is active except in tenders 1, 6, 11; full_gbm alarms from tender 10 on
+    const on = renderStage({ animating: false, playhead: 15, lens: true, alarms: ["full_gbm"] });
+    expect(bandsOf(on.svg)).toEqual([
+      "verdict-warmup url(#hatch-warmup)", // tenders 2 to 5, before any score
+      "verdict-warmup url(#hatch-warmup)", // 7 to 9
+      "verdict-caught url(#hatch-caught)", // 10
+      "verdict-false_alarm url(#hatch-false-alarm)", // 11: an alarm while no collusion is active
+      "verdict-caught url(#hatch-caught)", // 12 to 15
+    ]);
   });
 
-  it("draws no red band and says so when the market has no collusion", () => {
-    const on = renderStage({ animating: false, playhead: 6, lens: true, collusive: false });
-    expect(on.svg.querySelectorAll("rect.truth-band")).toHaveLength(0);
-    expect(screen.getByText("no collusion in this market")).toBeInTheDocument();
+  it("keeps a missed tender red: active collusion with no alarm", () => {
+    const on = renderStage({ animating: false, playhead: 12, lens: true, alarms: [] });
+    expect(bandsOf(on.svg).slice(2)).toEqual(["verdict-missed url(#collusion-hatch)", "verdict-missed url(#collusion-hatch)"]); // tenders 10 and 12
+  });
+
+  it("draws no band in an honest market where the regulator stayed quiet", () => {
+    const on = renderStage({ animating: false, playhead: 15, lens: true, collusive: false, alarms: [] });
+    expect(bandsOf(on.svg)).toEqual([]);
   });
 
   it("pins a firm when its lane label is clicked and shows its thread", () => {
@@ -115,7 +125,7 @@ describe("Stage", () => {
   it("shows a tooltip with the bid, ratio and rank on hover", () => {
     const run = makeRun({ withScores: false });
     const beats = buildBeats(run.market.bids[0], run.market.estimate[0], run.market.winners[0], 1);
-    const { container } = render(<Stage run={run} playhead={0} elapsed={beats.winnerAt + 50} beats={beats} lens={false} pinnedFirm={null} reduced={false} onPinFirm={() => {}} />);
+    const { container } = render(<Stage run={run} playhead={0} elapsed={beats.winnerAt + 50} beats={beats} lens={false} verdicts={null} pinnedFirm={null} reduced={false} onPinFirm={() => {}} />);
     const dot = container.querySelector("g[transform] circle")!;
     fireEvent.mouseMove(dot.parentElement!.parentElement!, { clientX: 10, clientY: 10 });
     expect(screen.getByRole("status")).toHaveTextContent(/rank \d+ of 7/);

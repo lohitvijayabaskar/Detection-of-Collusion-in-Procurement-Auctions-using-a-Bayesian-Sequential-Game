@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ANY_OURS, auc, confusion, ledgerRates, rates, reading, rocCurve, runRecord, scoredTenders, type RunData } from "./metrics";
+import { ANY_OURS, auc, confusion, ledgerRates, lensSummary, rates, reading, regulatorLabel, rocCurve, runRecord, scoredTenders, tenderVerdicts, type RunData } from "./metrics";
 
 // Scores start after 10 tenders, so a run of 14 tenders has scored tenders 10..14 and `active` has 14 entries.
 function run(active: boolean[], per: Record<string, [score: number, alarm: boolean, threshold?: number][]>): RunData {
@@ -58,6 +58,61 @@ describe("confusion and rates", () => {
     expect(confusion(empty, "full_gbm")).toEqual({ tp: 0, fn: 0, fp: 0, tn: 0 });
     expect(rates(confusion(empty, "full_gbm"))).toEqual({ tpr: null, fpr: null });
     expect(rocCurve(empty, "full_gbm")).toEqual({ points: [], auc: null, operating: null });
+  });
+});
+
+describe("confusion up to a tender", () => {
+  const r = run(ACTIVE, { full_gbm: [[0.9, true], [0.2, false], [0.1, false], [0.7, true], [0.8, true]] });
+  it("counts only the scored tenders up to the playhead: tenders 10, 11, 12 are TP, FN, TN", () => {
+    expect(confusion(r, "full_gbm", 12)).toEqual({ tp: 1, fn: 1, fp: 0, tn: 1 });
+    expect(confusion(r, "full_gbm", 9)).toEqual({ tp: 0, fn: 0, fp: 0, tn: 0 });
+  });
+});
+
+describe("tenderVerdicts", () => {
+  const r = run(ACTIVE, { full_gbm: [[0.9, true], [0.2, false], [0.1, false], [0.7, true], [0.8, true]] });
+  it("labels each scored tender caught, missed, false alarm or none, and tenders 1 to 9 none when honest", () => {
+    // collusion active in tenders 10, 11 and 14; alarms at 10, 13 and 14
+    expect(tenderVerdicts(r, "full_gbm")).toEqual([
+      ...Array(9).fill("none"),
+      "caught", // 10: active, alarm
+      "missed", // 11: active, no alarm
+      "none", // 12: honest, quiet
+      "false_alarm", // 13: honest, alarm
+      "caught", // 14: active, alarm
+    ]);
+  });
+  it("marks active tenders before the tenth as warm-up, and active tenders whose score has not arrived as pending", () => {
+    const active = [true, ...Array(8).fill(false), true, false, true]; // active in tenders 1, 10 and 12
+    const e = run(active, { full_gbm: [[0.1, false], [0.9, true], [0.1, false]] }); // scores for 10, 11, 12
+    delete e.scores[12];
+    expect(tenderVerdicts(e, "full_gbm")).toEqual(["warmup", ...Array(8).fill("none"), "missed", "false_alarm", "pending"]);
+  });
+  it("is one entry per tender of the market; a detector with no scores leaves active tenders pending and the rest none", () => {
+    expect(tenderVerdicts(r, "benford")).toEqual(Array(14).fill("none").map((v, i) => (ACTIVE[i] ? "pending" : v)));
+  });
+});
+
+describe("lensSummary and regulatorLabel", () => {
+  const r = run(ACTIVE, { full_gbm: [[0.9, true], [0.2, false], [0.1, false], [0.7, true], [0.8, true]] });
+  it("states caught tenders out of collusive ones and false alarms out of honest ones: 2 of 3 and 1 in 2", () => {
+    expect(lensSummary(r, "full_gbm", 14)).toBe("full_gbm: 2 of 3 collusive tenders caught, 1 false alarm in 2 honest tenders.");
+  });
+  it("follows the playhead and uses singular and plural words", () => {
+    expect(lensSummary(r, "full_gbm", 10)).toBe("full_gbm: 1 of 1 collusive tender caught, no honest tenders scored.");
+    expect(lensSummary(r, "full_gbm", 12)).toBe("full_gbm: 1 of 2 collusive tenders caught, 0 false alarms in 1 honest tender.");
+  });
+  it("says the detector has not scored before the tenth tender", () => {
+    expect(lensSummary(r, "full_gbm", 9)).toBe("full_gbm has not scored yet (it needs 10 tenders).");
+  });
+  it("says there are no collusive tenders in an honest market", () => {
+    const honest = run(Array(12).fill(false), { full_gbm: [[0.9, true]] });
+    expect(lensSummary(honest, "full_gbm", 12)).toBe("full_gbm: no collusive tenders scored, 1 false alarm in 1 honest tender.");
+  });
+  it("names the stand-in and drops the credited prefix", () => {
+    expect(regulatorLabel(ANY_OURS)).toBe("any of our four");
+    expect(regulatorLabel("pub:benford")).toBe("benford");
+    expect(regulatorLabel("full_gbm")).toBe("full_gbm");
   });
 });
 

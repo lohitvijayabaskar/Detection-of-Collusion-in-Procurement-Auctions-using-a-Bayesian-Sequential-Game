@@ -1,7 +1,8 @@
 import { memo, useMemo, useState } from "react";
 
 import { type Beats, easeOut, flightState } from "./choreography";
-import { activeBands, lensLegend } from "./logic";
+import { verdictBands, type BandKind } from "./logic";
+import type { TenderVerdict } from "./metrics";
 import type { Run } from "./types";
 
 export const W = 1000;
@@ -62,19 +63,28 @@ interface Tip {
   lines: string[];
 }
 
+const BAND_FILL: Record<BandKind, string> = {
+  caught: "url(#hatch-caught)",
+  missed: "url(#collusion-hatch)",
+  pending: "url(#collusion-hatch)",
+  false_alarm: "url(#hatch-false-alarm)",
+  warmup: "url(#hatch-warmup)",
+};
+
 interface HistoryProps {
   run: Run;
   playhead: number;
   lens: boolean;
+  verdicts: TenderVerdict[] | null;
   pinnedFirm: number | null;
   g: Geometry;
   onTip: (t: Tip | null) => void;
 }
 
-const History = memo(function History({ run, playhead, lens, pinnedFirm, g, onTip }: HistoryProps) {
+const History = memo(function History({ run, playhead, lens, verdicts, pinnedFirm, g, onTip }: HistoryProps) {
   const m = run.market;
   const members = useMemo(() => new Set(m.truth.members), [m]);
-  const bands = lens ? activeBands(m.truth.active, playhead) : [];
+  const bands = verdicts ? verdictBands(verdicts, playhead) : [];
   const dots: JSX.Element[] = [];
   const thread: string[] = [];
   for (let i = 0; i < playhead; i++) {
@@ -111,7 +121,7 @@ const History = memo(function History({ run, playhead, lens, pinnedFirm, g, onTi
   return (
     <g>
       {bands.map((b) => (
-        <rect key={b.from} className="truth-band" x={HIST_X + ((b.from - 0.5) / m.n_tenders) * HIST_W} y={PAD_TOP - 6} width={((b.to - b.from) / m.n_tenders) * HIST_W} height={H - PAD_TOP - PAD_BOTTOM + 12} fill="url(#collusion-hatch)" />
+        <rect key={b.from} className={`truth-band verdict-${b.kind}`} x={HIST_X + ((b.from - 0.5) / m.n_tenders) * HIST_W} y={PAD_TOP - 6} width={((b.to - b.from) / m.n_tenders) * HIST_W} height={H - PAD_TOP - PAD_BOTTOM + 12} fill={BAND_FILL[b.kind]} />
       ))}
       {thread.length > 1 && <polyline points={thread.join(" ")} fill="none" stroke="var(--ink)" strokeWidth={1.2} strokeDasharray="3 2" />}
       {dots}
@@ -125,6 +135,7 @@ interface Props {
   elapsed: number;
   beats: Beats | null; // the tender being played, if any
   lens: boolean;
+  verdicts: TenderVerdict[] | null;
   pinnedFirm: number | null;
   reduced: boolean;
   onPinFirm: (firm: number) => void;
@@ -132,7 +143,7 @@ interface Props {
 
 const bez = (a: number, c: number, b: number, u: number) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * c + u * u * b;
 
-export default function Stage({ run, playhead, elapsed, beats, lens, pinnedFirm, reduced, onPinFirm }: Props) {
+export default function Stage({ run, playhead, elapsed, beats, lens, verdicts, pinnedFirm, reduced, onPinFirm }: Props) {
   const m = run.market;
   const g = useMemo(() => geometry(run), [run]);
   const [tip, setTip] = useState<Tip | null>(null);
@@ -158,12 +169,19 @@ export default function Stage({ run, playhead, elapsed, beats, lens, pinnedFirm,
             <rect width={6} height={6} fill="var(--stamp)" fillOpacity={0.08} />
             <line x1={0} y1={0} x2={0} y2={6} stroke="var(--stamp)" strokeOpacity={0.4} strokeWidth={1.5} />
           </pattern>
+          <pattern id="hatch-caught" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width={6} height={6} fill="var(--caught)" fillOpacity={0.1} />
+            <path d="M0 0V6M0 0H6" stroke="var(--caught)" strokeOpacity={0.55} strokeWidth={1.2} fill="none" />
+          </pattern>
+          <pattern id="hatch-false-alarm" width={6} height={5} patternUnits="userSpaceOnUse">
+            <rect width={6} height={5} fill="var(--false-alarm)" fillOpacity={0.1} />
+            <line x1={0} y1={2.5} x2={6} y2={2.5} stroke="var(--false-alarm)" strokeOpacity={0.8} strokeWidth={1.5} />
+          </pattern>
+          <pattern id="hatch-warmup" width={6} height={6} patternUnits="userSpaceOnUse">
+            <rect width={6} height={6} fill="var(--ink-2)" fillOpacity={0.06} />
+            <circle cx={3} cy={3} r={1} fill="var(--ink-2)" fillOpacity={0.5} />
+          </pattern>
         </defs>
-        {lens && (
-          <text className="zone-title lens-legend" x={W - 12} y={22} textAnchor="end">
-            {lensLegend(run, playhead)}
-          </text>
-        )}
         <line x1={TABLE_X - 8} x2={TABLE_X - 8} y1={PAD_TOP - 8} y2={H - PAD_BOTTOM + 6} stroke="var(--ink)" />
         <line x1={HIST_X - 10} x2={HIST_X - 10} y1={PAD_TOP - 8} y2={H - PAD_BOTTOM + 6} stroke="var(--ink)" />
 
@@ -192,7 +210,7 @@ export default function Stage({ run, playhead, elapsed, beats, lens, pinnedFirm,
           );
         })}
 
-        <History run={run} playhead={playhead} lens={lens} pinnedFirm={pinnedFirm} g={g} onTip={setTip} />
+        <History run={run} playhead={playhead} lens={lens} verdicts={verdicts} pinnedFirm={pinnedFirm} g={g} onTip={setTip} />
 
         {beats && cur !== null && cur < m.n_tenders && (
           <g>

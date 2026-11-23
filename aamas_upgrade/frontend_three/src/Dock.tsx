@@ -1,6 +1,7 @@
 import { useState, type KeyboardEvent, type MouseEvent } from "react";
 
 import { firstAlarm, tapeLines } from "./logic";
+import { ANY_OURS, regulatorLabel, verdictSays, type TenderVerdict } from "./metrics";
 import { MIN_SCORED_TENDERS } from "./choreography";
 import { SPEEDS } from "./store";
 import type { DetectorInfo, Run } from "./types";
@@ -24,6 +25,10 @@ interface TransportProps {
   playing: boolean;
   speed: number;
   lens: boolean;
+  verdicts: TenderVerdict[] | null; // the lens's verdict on each tender, null when the lens is off
+  detectors: DetectorInfo[];
+  regulator: string;
+  onRegulator: (name: string) => void;
   onPlay: () => void;
   onPause: () => void;
   onStep: (delta: number) => void;
@@ -32,7 +37,7 @@ interface TransportProps {
   onLens: () => void;
 }
 
-export function Transport({ run, playhead, playing, speed, lens, onPlay, onPause, onStep, onScrub, onSpeed, onLens }: TransportProps) {
+export function Transport({ run, playhead, playing, speed, lens, verdicts, detectors, regulator, onRegulator, onPlay, onPause, onStep, onScrub, onSpeed, onLens }: TransportProps) {
   const n = run?.market.n_tenders ?? 0;
   const fa = run ? firstAlarm(run) : null;
   const pos = (t: number) => `${(t / Math.max(n, 1)) * 100}%`;
@@ -69,12 +74,24 @@ export function Transport({ run, playhead, playing, speed, lens, onPlay, onPause
               <i key={k} className="tick" style={{ left: pos(MIN_SCORED_TENDERS + k) }} />
             ))}
             {fa !== null && <i className="first" style={{ left: pos(fa) }} title={`first alarm at tender ${fa}`} />}
-            {lens &&
-              run.market.truth.active.slice(0, playhead).map((a, i) => a && <i key={i} className="truthmark" data-t={i + 1} style={{ left: pos(i + 1) }} />)}
+            {verdicts?.slice(0, playhead).map((v, i) => v !== "none" && <i key={i} className={`truthmark ${v}`} data-t={i + 1} style={{ left: pos(i + 1) }} />)}
           </div>
         )}
       </div>
       <span className="clock" aria-live="off">{run ? `tender ${playhead} / ${n}` : "no market yet"}</span>
+      <select aria-label="Regulator shown by the lens" value={regulator} disabled={!run} onChange={(e) => onRegulator(e.target.value)}>
+        <optgroup label="Ours">
+          {detectors.filter((d) => d.ours).map((d) => (
+            <option key={d.name} value={d.name}>{d.name}</option>
+          ))}
+        </optgroup>
+        <optgroup label="Published, credited">
+          {detectors.filter((d) => !d.ours).map((d) => (
+            <option key={d.name} value={d.name}>{regulatorLabel(d.name)}</option>
+          ))}
+        </optgroup>
+        <option value={ANY_OURS}>{regulatorLabel(ANY_OURS)}</option>
+      </select>
       <button type="button" aria-pressed={lens} onClick={onLens} disabled={!run} title="Show where collusion is actually happening (R)">
         Regulator&apos;s lens
       </button>
@@ -82,19 +99,21 @@ export function Transport({ run, playhead, playing, speed, lens, onPlay, onPause
   );
 }
 
+const verdictClass = (v: TenderVerdict | undefined) => (v && v !== "none" ? `v-${v}` : "");
+
 interface TapeProps {
   run: Run | null;
   upTo: number;
-  lens: boolean;
+  verdicts: TenderVerdict[] | null;
 }
 
-export function Tape({ run, upTo, lens }: TapeProps) {
+export function Tape({ run, upTo, verdicts }: TapeProps) {
   const lines = run ? tapeLines(run, upTo).slice(-3) : [];
   return (
     <div className="tape" aria-live="polite" aria-label="Tape">
       {!run && <div className="ln">waiting for a market...</div>}
       {lines.map((l) => (
-        <div key={`${l.tender}-${l.text}`} className={`ln ${l.kind} ${lens && run?.market.truth.active[l.tender - 1] ? "truth" : ""}`}>
+        <div key={`${l.tender}-${l.text}`} className={`ln ${l.kind} ${verdictClass(verdicts?.[l.tender - 1])}`}>
           {l.text}
         </div>
       ))}
@@ -106,7 +125,7 @@ interface StripProps {
   run: Run;
   detectors: DetectorInfo[];
   playhead: number;
-  lens: boolean;
+  verdicts: TenderVerdict[] | null;
   onJump: (t: number) => void;
 }
 
@@ -123,11 +142,10 @@ function verdict(run: Run, name: string, t: number, playhead: number): "hatch" |
 const SAYS = { hatch: "not scored yet (needs 10)", unplayed: "not played yet", alarm: "alarm", quiet: "quiet" };
 
 /** Our detectors' alarms over the whole run as one SVG: a row per detector, a cell per tender. */
-export function AlarmStrip({ run, detectors, playhead, lens, onJump }: StripProps) {
+export function AlarmStrip({ run, detectors, playhead, verdicts, onJump }: StripProps) {
   const [tip, setTip] = useState<{ t: number; row: number; x: number; y: number } | null>(null);
   const n = run.market.n_tenders;
   const rows = detectors.filter((d) => d.ours);
-  const active = run.market.truth.active;
   const rowUnits = rows.length + TRUTH_HEIGHT / ROW_HEIGHT; // the svg is measured in rows
 
   const under = (e: MouseEvent<SVGSVGElement>) => {
@@ -145,7 +163,7 @@ export function AlarmStrip({ run, detectors, playhead, lens, onJump }: StripProp
     onJump(to);
   };
   const tipText = (t: { t: number; row: number }) => {
-    if (t.row < 0) return lens ? `tender ${t.t}: ${active[t.t - 1] ? "collusion active" : "no collusion"}` : null;
+    if (t.row < 0) return verdicts ? `tender ${t.t}: ${t.t > playhead ? "not played yet" : verdictSays[verdicts[t.t - 1]]}` : null;
     const name = rows[t.row].name;
     return `${name} after ${t.t} tenders: ${SAYS[verdict(run, name, t.t, playhead)]}`;
   };
@@ -182,8 +200,7 @@ export function AlarmStrip({ run, detectors, playhead, lens, onJump }: StripProp
         }}
         onMouseLeave={() => setTip(null)}
       >
-        {lens &&
-          active.slice(0, playhead).map((a, i) => a && <rect key={`truth-${i}`} className="truth" data-t={i + 1} x={i} y={0} width={0.9} height={TRUTH_HEIGHT / ROW_HEIGHT - 0.1} />)}
+        {verdicts?.slice(0, playhead).map((v, i) => v !== "none" && <rect key={`truth-${i}`} className={`truth ${v}`} data-t={i + 1} x={i} y={0} width={0.9} height={TRUTH_HEIGHT / ROW_HEIGHT - 0.1} />)}
         {rows.map((d, r) =>
           Array.from({ length: n }, (_, i) => (
             <rect key={`${d.name}-${i}`} className={`cell ${verdict(run, d.name, i + 1, playhead)}`} data-row={d.name} data-t={i + 1} x={i} y={TRUTH_HEIGHT / ROW_HEIGHT + r} width={0.9} height={0.8} />

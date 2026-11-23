@@ -10,6 +10,7 @@ export interface State {
   playing: boolean;
   speed: number;
   lens: boolean;
+  regulator: string; // the detector the lens judges
   pinnedFirm: number | null;
   pinnedRuns: number[]; // run ids, at most three
   drawer: DrawerState;
@@ -27,6 +28,7 @@ export const initialState: State = {
   playing: false,
   speed: 1,
   lens: false,
+  regulator: "full_gbm",
   pinnedFirm: null,
   pinnedRuns: [],
   drawer: null,
@@ -45,6 +47,7 @@ export type Action =
   | { type: "pause" }
   | { type: "setSpeed"; value: number }
   | { type: "toggleLens" }
+  | { type: "setRegulator"; name: string }
   | { type: "pinFirm"; firm: number | null }
   | { type: "pinRun"; id: number }
   | { type: "drawer"; drawer: DrawerState }
@@ -111,6 +114,8 @@ export function reducer(s: State, a: Action): State {
       return { ...s, speed: a.value };
     case "toggleLens":
       return { ...s, lens: !s.lens };
+    case "setRegulator":
+      return { ...s, regulator: a.name };
     case "pinFirm":
       return { ...s, pinnedFirm: s.pinnedFirm === a.firm ? null : a.firm };
     case "pinRun": {

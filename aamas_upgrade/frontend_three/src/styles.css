@@ -12,6 +12,8 @@
   --ours: #c9531b;
   --pub: #2f5f98;
   --cv: #17805c;
+  --caught: #2f9e6a;
+  --false-alarm: #e8b923;
   --graphite: #3a372f;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Source Serif Pro", Georgia, serif;
   --mono: "IBM Plex Mono", "Cascadia Mono", "SF Mono", Consolas, "Liberation Mono", "Courier New", monospace;
@@ -31,6 +33,8 @@
     --ours: #f0803d;
     --pub: #6ea2dd;
     --cv: #3fc69a;
+    --caught: #5fc58a;
+    --false-alarm: #f0c64a;
     --graphite: #cfc7b0;
     color-scheme: dark;
   }
@@ -58,18 +62,30 @@ button { cursor: pointer; }
 .tab-btn[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
 .floor { display: grid; grid-template-columns: minmax(0, 1fr) 432px; min-height: 0; }
-.stage-wrap { position: relative; display: flex; min-width: 0; min-height: 0; overflow: hidden; padding: 8px 12px; background:
+.stage-wrap { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 8px 12px; background:
   repeating-linear-gradient(0deg, transparent 0 23px, var(--rule-soft) 23px 24px), var(--paper); border-right: 1px solid var(--rule); }
-.stage { display: block; width: 100%; height: 100%; min-height: 0; }
+.stage { display: block; width: 100%; flex: 1 1 0; min-height: 0; }
 .stage text { font-family: var(--mono); fill: var(--ink-2); font-size: 11px; }
 .stage .lane-label { cursor: pointer; fill: var(--ink); font-size: 11px; }
 .stage .lane-label:hover { text-decoration: underline; }
 .stage .zone-title { font-family: var(--serif); font-style: italic; font-size: 12px; fill: var(--ink-2); }
-.stage .lens-legend { font-style: normal; fill: var(--stamp); }
 
 .empty { padding: 48px 40px; max-width: 560px; }
 .empty h2 { font-size: 26px; margin: 0 0 8px; }
 .empty p { color: var(--ink-2); }
+
+.lensbar { display: grid; gap: 4px; padding: 4px 0 0; border-top: 1px solid var(--rule); font-size: 12px; background: var(--paper); }
+.lensrow { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.lenskey { display: flex; gap: 16px; margin: 0; padding: 0; list-style: none; font-family: var(--mono); font-weight: 700; font-size: 11px; }
+.lenskey li { display: flex; align-items: center; gap: 4px; }
+.lensbar .caution { color: var(--ink-2); font-style: italic; text-align: right; }
+.lensbar .what { font-family: var(--mono); color: var(--ink-2); }
+.lensbar .how { font-family: var(--mono); font-weight: 600; text-align: right; }
+.sw { display: inline-block; width: 16px; height: 12px; border: 1px solid var(--ink-2); }
+.sw.caught { border-color: var(--caught); background: repeating-linear-gradient(45deg, var(--caught) 0 1px, transparent 1px 4px), repeating-linear-gradient(-45deg, var(--caught) 0 1px, transparent 1px 4px); }
+.sw.missed { border-color: var(--stamp); background: repeating-linear-gradient(45deg, var(--stamp) 0 2px, transparent 2px 5px); }
+.sw.false-alarm { border-color: var(--false-alarm); background: repeating-linear-gradient(0deg, var(--false-alarm) 0 2px, transparent 2px 4px); }
+.sw.warmup { background: radial-gradient(circle, var(--ink-2) 0 1px, transparent 1.5px) 0 0 / 5px 5px; }
 
 /* bench */
 .bench { padding: 8px 16px; overflow: auto; background: var(--paper-2); min-height: 0; }
@@ -108,7 +124,10 @@ button { cursor: pointer; }
 .foot { border-top: 3px double var(--ink); background: var(--paper-3); }
 .tape { height: 56px; overflow: hidden; padding: 4px 16px 4px 12px; font-family: var(--mono); font-size: 12px; display: flex; flex-direction: column; justify-content: flex-end; border-bottom: 1px solid var(--rule); }
 .tape .ln { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 16px; padding-left: 8px; border-left: 4px solid transparent; animation: tapein 0.2s ease-out both; }
-.tape .ln.truth { border-left-color: var(--stamp); }
+.tape .ln.v-caught { border-left-color: var(--caught); }
+.tape .ln.v-missed, .tape .ln.v-pending { border-left-color: var(--stamp); }
+.tape .ln.v-false_alarm { border-left-color: var(--false-alarm); }
+.tape .ln.v-warmup { border-left-color: var(--ink-2); }
 .tape .ln.alarm { color: var(--stamp); font-weight: 600; }
 .tape .ln.clear { color: var(--quiet); }
 @keyframes tapein { from { transform: translateY(4px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -121,7 +140,10 @@ button { cursor: pointer; }
 .strip .cell.hatch { fill: var(--rule-soft); }
 .strip .cell.quiet { fill: color-mix(in srgb, var(--quiet) 35%, var(--paper)); }
 .strip .cell.alarm { fill: var(--stamp); }
-.strip .truth { fill: var(--stamp); }
+.strip .truth.caught { fill: var(--caught); }
+.strip .truth.missed, .strip .truth.pending { fill: var(--stamp); }
+.strip .truth.false_alarm { fill: var(--false-alarm); }
+.strip .truth.warmup { fill: var(--ink-2); }
 .strip .now { fill: none; stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 /* transport */
@@ -131,6 +153,8 @@ button { cursor: pointer; }
 .transport button:disabled { opacity: 0.4; cursor: default; }
 .transport button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .transport svg { width: 14px; height: 14px; fill: currentColor; }
+.transport select { height: 32px; max-width: 168px; padding: 0 4px; background: var(--paper); border: 1px solid var(--ink); font-size: 12px; }
+.transport select:disabled { opacity: 0.4; }
 .speed { display: inline-flex; }
 .speed button { min-width: 36px; margin-left: -1px; }
 .scrub { flex: 1; min-width: 180px; position: relative; padding: 0 4px; }
@@ -138,6 +162,9 @@ button { cursor: pointer; }
 .scrub .ticks { position: relative; height: 10px; margin: -2px 9px 0; }
 .scrub .tick { position: absolute; width: 1px; height: 6px; background: var(--ink-2); }
 .scrub .truthmark { position: absolute; top: 0; width: 3px; height: 10px; background: var(--stamp); transform: translateX(-1px); }
+.scrub .truthmark.caught { background: var(--caught); }
+.scrub .truthmark.false_alarm { background: var(--false-alarm); }
+.scrub .truthmark.warmup { background: var(--ink-2); }
 .scrub .first { position: absolute; top: -2px; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 9px solid var(--stamp); transform: translateX(-5px); }
 .clock { font-family: var(--mono); font-size: 12px; min-width: 110px; text-align: right; }
 

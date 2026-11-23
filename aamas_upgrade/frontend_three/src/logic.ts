@@ -1,15 +1,18 @@
+import type { TenderVerdict } from "./metrics";
 import type { ArmsRaceResult, Run, Scores, SimParams } from "./types";
 
 export const OURS = ["full_gbm", "previous", "stat_auc", "rl_screens"];
 
-/** Runs of consecutive tenders where the cartel acted, as x-ranges on the half-integer grid, up to tender t. */
-export function activeBands(active: boolean[], t: number): { from: number; to: number }[] {
-  const bands: { from: number; to: number }[] = [];
-  active.forEach((a, i) => {
-    if (!a || i >= t) return;
+export type BandKind = Exclude<TenderVerdict, "none">;
+
+/** Runs of consecutive tenders with the same verdict up to tender t, as x-ranges on the half-integer grid. */
+export function verdictBands(verdicts: TenderVerdict[], t: number): { from: number; to: number; kind: BandKind }[] {
+  const bands: { from: number; to: number; kind: BandKind }[] = [];
+  verdicts.forEach((v, i) => {
+    if (v === "none" || i >= t) return;
     const last = bands[bands.length - 1];
-    if (last && last.to === i + 0.5) last.to = i + 1.5;
-    else bands.push({ from: i + 0.5, to: i + 1.5 });
+    if (last && last.kind === v && last.to === i + 0.5) last.to = i + 1.5;
+    else bands.push({ from: i + 0.5, to: i + 1.5, kind: v });
   });
   return bands;
 }

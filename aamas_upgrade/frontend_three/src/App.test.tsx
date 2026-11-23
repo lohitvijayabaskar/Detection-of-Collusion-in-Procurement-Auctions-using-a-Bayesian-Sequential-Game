@@ -170,6 +170,20 @@ describe("App: playback and instruments", () => {
     expect(lens).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("lets the viewer choose which regulator the lens judges, and says what it caught", async () => {
+    await openFirstTender();
+    fireEvent.change(screen.getByLabelText("Tenders played"), { target: { value: String(N) } });
+    const choose = screen.getByLabelText("Regulator shown by the lens");
+    expect(choose).toHaveValue("full_gbm");
+    expect(screen.queryByText(/collusive tenders caught/)).not.toBeInTheDocument(); // the lens is off
+    fireEvent.keyDown(window, { key: "r" });
+    // collusion is active in 13 of the 16 scored tenders (not 11, 16, 21); full_gbm alarms only at tender 25
+    expect(screen.getByText("full_gbm: 1 of 13 collusive tenders caught, 0 false alarms in 3 honest tenders.")).toBeInTheDocument();
+    fireEvent.change(choose, { target: { value: "stat_auc" } });
+    expect(screen.getByText("stat_auc: 0 of 13 collusive tenders caught, 0 false alarms in 3 honest tenders.")).toBeInTheDocument();
+    expect(screen.getByText(/not a verdict on that tender/)).toBeInTheDocument();
+  });
+
   it("ignores shortcuts typed into form fields and does nothing without a market", async () => {
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });

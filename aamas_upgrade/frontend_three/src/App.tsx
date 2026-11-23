@@ -17,7 +17,9 @@ import { buildBeats } from "./choreography";
 import { AlarmStrip, Tape, Transport } from "./Dock";
 import { AboutBody, DetectorDetail, Drawer, SetupSheet } from "./Drawers";
 import Evidence from "./Evidence";
+import LensBar from "./LensBar";
 import { friendlyError, withDefaults } from "./logic";
+import { tenderVerdicts } from "./metrics";
 import Stage from "./Stage";
 import { currentRun, ghostRun, initialState, reducer, SPEEDS } from "./store";
 import Unavailable from "./Unavailable";
@@ -273,6 +275,7 @@ export default function App() {
   };
   const closeMenu = () => dispatch({ type: "drawer", drawer: null });
   const isReal = !!run && run.params.mechanism.startsWith("real_");
+  const verdicts = useMemo(() => (run && state.lens ? tenderVerdicts(run, state.regulator) : null), [run, state.lens, state.regulator]);
   const openDetector = (name: string) => dispatch({ type: "drawer", drawer: { kind: "detector", name } });
 
   return (
@@ -327,7 +330,10 @@ export default function App() {
       <main className="floor">
         <div className="stage-wrap">
           {run ? (
-            <Stage run={run} playhead={state.playhead} elapsed={elapsed} beats={animating ? effectiveBeats : null} lens={state.lens} pinnedFirm={state.pinnedFirm} reduced={reduced} onPinFirm={(f) => dispatch({ type: "pinFirm", firm: f })} />
+            <>
+              <Stage run={run} playhead={state.playhead} elapsed={elapsed} beats={animating ? effectiveBeats : null} lens={state.lens} verdicts={verdicts} pinnedFirm={state.pinnedFirm} reduced={reduced} onPinFirm={(f) => dispatch({ type: "pinFirm", firm: f })} />
+              {state.lens && <LensBar run={run} regulator={state.regulator} playhead={state.playhead} />}
+            </>
           ) : (
             <div className="empty">
               <h2>No tender is open.</h2>
@@ -346,10 +352,10 @@ export default function App() {
       </main>
 
       <footer className="foot">
-        <Transport run={run} playhead={state.playhead} playing={state.playing} speed={state.speed} lens={state.lens} onPlay={play} onPause={() => dispatch({ type: "pause" })} onStep={step} onScrub={stepTo} onSpeed={(s) => dispatch({ type: "setSpeed", value: s })} onLens={() => dispatch({ type: "toggleLens" })} />
+        <Transport run={run} playhead={state.playhead} playing={state.playing} speed={state.speed} lens={state.lens} verdicts={verdicts} detectors={meta?.detectors ?? []} regulator={state.regulator} onRegulator={(name) => dispatch({ type: "setRegulator", name })} onPlay={play} onPause={() => dispatch({ type: "pause" })} onStep={step} onScrub={stepTo} onSpeed={(s) => dispatch({ type: "setSpeed", value: s })} onLens={() => dispatch({ type: "toggleLens" })} />
         {run && <Evidence run={run} index={evidenceIndex} progress={evidenceProgress} />}
-        <Tape run={run} upTo={tapeTo} lens={state.lens} />
-        {run && meta && <AlarmStrip run={run} detectors={meta.detectors} playhead={shownT} lens={state.lens} onJump={stepTo} />}
+        <Tape run={run} upTo={tapeTo} verdicts={verdicts} />
+        {run && meta && <AlarmStrip run={run} detectors={meta.detectors} playhead={shownT} verdicts={verdicts} onJump={stepTo} />}
       </footer>
 
       {seen.current.has("cartel") && (
