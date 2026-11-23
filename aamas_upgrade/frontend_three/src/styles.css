@@ -338,3 +338,4 @@ button { cursor: pointer; }
 .touring .dials { gap: 4px; }
 .touring .dial svg { height: 32px; }
 .touring .dial.small { padding: 2px 8px; }
+.restable td.verdict.alarm { color: var(--stamp); font-weight: 700; font-family: var(--mono); }

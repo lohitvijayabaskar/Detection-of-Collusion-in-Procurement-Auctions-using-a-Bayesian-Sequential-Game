@@ -114,6 +114,29 @@ export function lensSummary(run: RunData, detector: string, playhead: number): s
   return `${label}: ${caught}, ${false_}.`;
 }
 
+/** Whether the regulator alarms after the last scored tender; null when it never scored. */
+export function finalVerdict(run: RunData, detector: string): boolean | null {
+  const ts = scoredTenders(run);
+  const last = ts.length > 0 ? reading(run.scores[ts[ts.length - 1]], detector) : undefined;
+  return last ? last.alarm : null;
+}
+
+export type FirstAlarm = { kind: "at"; tender: number; delay: number } | { kind: "never" } | { kind: "no-collusion" } | { kind: "unscored" };
+
+/**
+ * When the regulator first alarmed on or after the tender the cartel began, and how many tenders that is after the first
+ * moment it could have: the later of the cartel's start and the first scored tender. Alarms before the cartel began are
+ * false alarms, not detections, and do not count.
+ */
+export function firstAlarm(run: RunData, detector: string): FirstAlarm {
+  const start = run.market.truth.active.findIndex(Boolean) + 1; // tender number; 0 when there is no collusion
+  if (start === 0) return { kind: "no-collusion" };
+  const ts = scoredTenders(run).filter((t) => reading(run.scores[t], detector) !== undefined);
+  if (ts.length === 0) return { kind: "unscored" };
+  const hit = ts.find((t) => t >= start && reading(run.scores[t], detector)?.alarm);
+  return hit === undefined ? { kind: "never" } : { kind: "at", tender: hit, delay: hit - Math.max(start, MIN_SCORED_TENDERS) };
+}
+
 /** A rate whose denominator is 0 is null, never 0 or NaN. */
 export function rates(c: Confusion): Rates {
   return {

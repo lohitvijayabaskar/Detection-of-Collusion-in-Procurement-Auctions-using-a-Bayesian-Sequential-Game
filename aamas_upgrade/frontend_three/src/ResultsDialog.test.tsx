@@ -64,11 +64,36 @@ describe("ResultsDialog", () => {
 
   it("counts caught, missed, false alarms and quiet honest tenders, and the rates out of the tenders they are out of", () => {
     open();
-    // columns: TP, FN, FP, TN, TPR, FPR
-    expect(cells("full_gbm")).toEqual(["12", "1", "3", "0", "12 of 13 (92%)", "3 of 3 (100%)"]);
-    expect(cells("previous")).toEqual(["0", "13", "0", "3", "0 of 13 (0%)", "0 of 3 (0%)"]);
-    expect(cells("benford")).toEqual(["0", "13", "0", "3", "0 of 13 (0%)", "0 of 3 (0%)"]);
-    expect(cells("any of our four")).toEqual(["12", "1", "3", "0", "12 of 13 (92%)", "3 of 3 (100%)"]);
+    // columns: TP, FN, FP, TN, TPR, FPR, at the end, first alarm
+    expect(cells("full_gbm").slice(0, 6)).toEqual(["12", "1", "3", "0", "12 of 13 (92%)", "3 of 3 (100%)"]);
+    expect(cells("previous").slice(0, 6)).toEqual(["0", "13", "0", "3", "0 of 13 (0%)", "0 of 3 (0%)"]);
+    expect(cells("benford").slice(0, 6)).toEqual(["0", "13", "0", "3", "0 of 13 (0%)", "0 of 3 (0%)"]);
+    expect(cells("any of our four").slice(0, 6)).toEqual(["12", "1", "3", "0", "12 of 13 (92%)", "3 of 3 (100%)"]);
+  });
+
+  it("says whether each regulator alarms at the end and when it first alarmed, in tenders after it could", () => {
+    // collusion starts at tender 2, so the first moment to detect it is tender 10, the first scored tender
+    open();
+    expect(cells("full_gbm").slice(6)).toEqual(["quiet", "tender 10, +0"]); // alarms from tender 10 to 24, quiet at 25
+    expect(cells("previous").slice(6)).toEqual(["quiet", "never"]);
+    expect(cells("any of our four").slice(6)).toEqual(["quiet", "tender 10, +0"]);
+  });
+
+  it("writes ALARM, in words, for a regulator that is still alarming at the last tender", () => {
+    open({}, makeRun({ n: 25, earlyAlarms: ["full_gbm"], finalAlarms: ["full_gbm"] }));
+    expect(cells("full_gbm")[6]).toBe("ALARM");
+    expect(cells("previous")[6]).toBe("quiet");
+  });
+
+  it("says there was no collusion to detect in an honest market", () => {
+    open({}, makeRun({ n: 25, collusive: false, earlyAlarms: ["full_gbm"] }));
+    expect(cells("full_gbm").slice(6)).toEqual(["quiet", "no collusion"]);
+  });
+
+  it("explains the two columns and what +N counts", () => {
+    open();
+    expect(screen.getByText(/At the end: whether the regulator alarms after the last tender/)).toBeInTheDocument();
+    expect(screen.getByText(/\+N counts tenders after the later of the cartel's start and tender 10/)).toBeInTheDocument();
   });
 
   it("draws a bar for each rate, as long as the rate", () => {
@@ -81,14 +106,14 @@ describe("ResultsDialog", () => {
   it("says there is nothing to catch, not 0, when the run has no collusive tenders", () => {
     open({}, makeRun({ n: 25, collusive: false, earlyAlarms: ["full_gbm"] }));
     // 16 honest scored tenders; full_gbm alarms in 15 of them
-    expect(cells("full_gbm")).toEqual(["0", "0", "15", "1", "no collusive tenders", "15 of 16 (94%)"]);
+    expect(cells("full_gbm").slice(0, 6)).toEqual(["0", "0", "15", "1", "no collusive tenders", "15 of 16 (94%)"]);
   });
 
   it("says there are no honest tenders to alarm on when every scored tender is collusive", () => {
     const all = makeRun({ n: 25, earlyAlarms: ["full_gbm"] });
     all.market = { ...all.market, truth: { ...all.market.truth, active: all.market.truth.active.map(() => true) } };
     open({}, all);
-    expect(cells("full_gbm")).toEqual(["15", "1", "0", "0", "15 of 16 (94%)", "no honest tenders"]);
+    expect(cells("full_gbm").slice(0, 6)).toEqual(["15", "1", "0", "0", "15 of 16 (94%)", "no honest tenders"]);
   });
 
   it("marks the regulator the lens is judging, and lets the viewer pick another", () => {

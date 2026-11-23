@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ANY_OURS, auc, confusion, ledgerRates, lensSummary, rates, reading, regulatorLabel, regulatorList, rocCurve, runRecord, scoredTenders, tenderVerdicts, type RunData } from "./metrics";
+import { ANY_OURS, auc, confusion, finalVerdict, firstAlarm, ledgerRates, lensSummary, rates, reading, regulatorLabel, regulatorList, rocCurve, runRecord, scoredTenders, tenderVerdicts, type RunData } from "./metrics";
 
 // Scores start after 10 tenders, so a run of 14 tenders has scored tenders 10..14 and `active` has 14 entries.
 function run(active: boolean[], per: Record<string, [score: number, alarm: boolean, threshold?: number][]>): RunData {
@@ -113,6 +113,44 @@ describe("lensSummary and regulatorLabel", () => {
     expect(regulatorLabel(ANY_OURS)).toBe("any of our four");
     expect(regulatorLabel("pub:benford")).toBe("benford");
     expect(regulatorLabel("full_gbm")).toBe("full_gbm");
+  });
+});
+
+describe("finalVerdict", () => {
+  const r = run(ACTIVE, { full_gbm: [[0.9, true], [0.2, false], [0.1, false], [0.7, true], [0.8, true]] });
+  it("is the alarm after the last scored tender", () => {
+    expect(finalVerdict(r, "full_gbm")).toBe(true); // tender 14 alarms
+    const quiet = run(ACTIVE, { full_gbm: [[0.9, true], [0.2, false]] }); // scored 13 and 14, quiet at 14
+    expect(finalVerdict(quiet, "full_gbm")).toBe(false);
+  });
+  it("is null for a regulator that never scored, and follows the any-of-four rule", () => {
+    expect(finalVerdict(r, "pub:benford")).toBeNull();
+    expect(finalVerdict(r, ANY_OURS)).toBe(true);
+  });
+});
+
+describe("firstAlarm", () => {
+  // collusion is active from tender 5 on; scores exist for tenders 10 to 14
+  const from5 = [false, false, false, false, ...Array(10).fill(true)];
+  it("counts tenders after the later of the cartel's start and the first scored tender: first alarm at 12 is 2 after tender 10", () => {
+    const r = run(from5, { full_gbm: [[0.1, false], [0.1, false], [0.9, true], [0.9, true], [0.9, true]] });
+    expect(firstAlarm(r, "full_gbm")).toEqual({ kind: "at", tender: 12, delay: 2 });
+  });
+  it("ignores alarms before the cartel began: they are false alarms, not detections", () => {
+    const from12 = [...Array(11).fill(false), ...Array(3).fill(true)]; // active in tenders 12 to 14
+    const r = run(from12, { full_gbm: [[0.9, true], [0.1, false], [0.1, false], [0.9, true], [0.9, true]] }); // alarms at 10, 13, 14
+    expect(firstAlarm(r, "full_gbm")).toEqual({ kind: "at", tender: 13, delay: 1 }); // 13 - max(12, 10)
+  });
+  it("is zero when the regulator alarms at the first moment it could", () => {
+    const r = run(from5, { full_gbm: [[0.9, true], [0.9, true], [0.9, true], [0.9, true], [0.9, true]] });
+    expect(firstAlarm(r, "full_gbm")).toEqual({ kind: "at", tender: 10, delay: 0 });
+  });
+  it("says never when it stayed quiet after the cartel began, and says so when there is no cartel or no score", () => {
+    const quiet = run(from5, { full_gbm: [[0.1, false], [0.1, false], [0.1, false], [0.1, false], [0.1, false]] });
+    expect(firstAlarm(quiet, "full_gbm")).toEqual({ kind: "never" });
+    const honest = run(Array(14).fill(false), { full_gbm: [[0.9, true], [0.1, false], [0.1, false], [0.1, false], [0.1, false]] });
+    expect(firstAlarm(honest, "full_gbm")).toEqual({ kind: "no-collusion" });
+    expect(firstAlarm(quiet, "pub:benford")).toEqual({ kind: "unscored" });
   });
 });
 

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import AcrossTab from "./AcrossTab";
 import { MIN_SCORED_TENDERS } from "./choreography";
-import { confusion, regulatorLabel, regulatorList, scoredTenders, type LedgerEntry } from "./metrics";
+import { confusion, finalVerdict, firstAlarm, regulatorLabel, regulatorList, scoredTenders, type FirstAlarm, type LedgerEntry } from "./metrics";
 import RocTab from "./RocTab";
 import Tabs from "./Tabs";
 import type { DetectorInfo, Run } from "./types";
@@ -45,6 +45,11 @@ interface Props {
 }
 
 /** What each regulator caught and missed in the run that just finished, tender by tender. */
+function firstAlarmText(f: FirstAlarm): string {
+  if (f.kind === "at") return `tender ${f.tender}, +${f.delay}`;
+  return { never: "never", "no-collusion": "no collusion", unscored: "-" }[f.kind];
+}
+
 interface CaughtProps {
   run: Run;
   detectors: DetectorInfo[];
@@ -72,11 +77,14 @@ function CaughtTab({ run, detectors, regulator, onRegulator }: CaughtProps) {
             <th title="no collusion, no alarm">TN</th>
             <th>TPR</th>
             <th>FPR</th>
+            <th>At the end</th>
+            <th>First alarm</th>
           </tr>
         </thead>
         <tbody>
           {regulatorList(detectors).map((name) => {
             const c = confusion(run, name);
+            const end = finalVerdict(run, name);
             return (
               <tr key={name} aria-current={name === regulator ? "true" : undefined}>
                 <th scope="row">
@@ -90,13 +98,15 @@ function CaughtTab({ run, detectors, regulator, onRegulator }: CaughtProps) {
                 <td className="num">{c.tn}</td>
                 <RateCell hits={c.tp} total={c.tp + c.fn} none="no collusive tenders" kind="caught" />
                 <RateCell hits={c.fp} total={c.fp + c.tn} none="no honest tenders" kind="alarm" />
+                <td className={end ? "verdict alarm" : "verdict"}>{end === null ? "-" : end ? "ALARM" : "quiet"}</td>
+                <td>{firstAlarmText(firstAlarm(run, name))}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
       <p className="notice">
-        TP: collusion active and an alarm. FN: active, no alarm. FP: no collusion, an alarm. TN: no collusion, no alarm. TPR is TP out of the collusive tenders; FPR is FP out of the honest ones. Each scored tender is one case: the alarm after that many tenders against whether collusion was active in that tender. Cases from one run are not independent.
+        TP: collusion active and an alarm. FN: active, no alarm. FP: no collusion, an alarm. TN: no collusion, no alarm. TPR is TP out of the collusive tenders; FPR is FP out of the honest ones. At the end: whether the regulator alarms after the last tender. First alarm: the first tender at or after the cartel began on which it alarmed; +N counts tenders after the later of the cartel&apos;s start and tender 10, the first scored tender. Each scored tender is one case: the alarm after that many tenders against whether collusion was active in that tender. Cases from one run are not independent.
       </p>
     </div>
   );
