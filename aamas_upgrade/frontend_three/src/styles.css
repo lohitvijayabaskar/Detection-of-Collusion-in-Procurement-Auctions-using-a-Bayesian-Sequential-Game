@@ -65,6 +65,7 @@ button { cursor: pointer; }
 .stage .lane-label { cursor: pointer; fill: var(--ink); font-size: 11px; }
 .stage .lane-label:hover { text-decoration: underline; }
 .stage .zone-title { font-family: var(--serif); font-style: italic; font-size: 12px; fill: var(--ink-2); }
+.stage .lens-legend { font-style: normal; fill: var(--stamp); }
 
 .empty { padding: 48px 40px; max-width: 560px; }
 .empty h2 { font-size: 26px; margin: 0 0 8px; }
@@ -105,20 +106,22 @@ button { cursor: pointer; }
 .evidence .rank { border: 1px solid var(--cv); color: var(--cv); font-family: var(--mono); font-size: 11px; padding: 0 5px; }
 .evidence .rank.flag { background: var(--cv); color: var(--paper); }
 .foot { border-top: 3px double var(--ink); background: var(--paper-3); }
-.tape { height: 56px; overflow: hidden; padding: 4px 16px; font-family: var(--mono); font-size: 12px; display: flex; flex-direction: column; justify-content: flex-end; border-bottom: 1px solid var(--rule); }
-.tape .ln { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 16px; animation: tapein 0.2s ease-out both; }
+.tape { height: 56px; overflow: hidden; padding: 4px 16px 4px 12px; font-family: var(--mono); font-size: 12px; display: flex; flex-direction: column; justify-content: flex-end; border-bottom: 1px solid var(--rule); }
+.tape .ln { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 16px; padding-left: 8px; border-left: 4px solid transparent; animation: tapein 0.2s ease-out both; }
+.tape .ln.truth { border-left-color: var(--stamp); }
 .tape .ln.alarm { color: var(--stamp); font-weight: 600; }
 .tape .ln.clear { color: var(--quiet); }
 @keyframes tapein { from { transform: translateY(4px); opacity: 0; } to { transform: none; opacity: 1; } }
 .strip { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 8px; padding: 4px 16px; }
 .strip:focus-visible { outline-offset: -2px; }
-.strip .names { display: grid; grid-auto-rows: 12px; }
-.strip .names span { font-family: var(--mono); font-size: 11px; line-height: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.strip .names { display: grid; grid-auto-rows: 11px; padding-top: 4px; }
+.strip .names span { font-family: var(--mono); font-size: 11px; line-height: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .strip svg { display: block; width: 100%; cursor: pointer; }
 .strip .cell.unplayed { fill: var(--paper-2); }
 .strip .cell.hatch { fill: var(--rule-soft); }
 .strip .cell.quiet { fill: color-mix(in srgb, var(--quiet) 35%, var(--paper)); }
 .strip .cell.alarm { fill: var(--stamp); }
+.strip .truth { fill: var(--stamp); }
 .strip .now { fill: none; stroke: var(--ink); stroke-width: 2px; vector-effect: non-scaling-stroke; pointer-events: none; }
 
 /* transport */
@@ -134,6 +137,7 @@ button { cursor: pointer; }
 .scrub input[type="range"] { width: 100%; accent-color: var(--ink); }
 .scrub .ticks { position: relative; height: 10px; margin: -2px 9px 0; }
 .scrub .tick { position: absolute; width: 1px; height: 6px; background: var(--ink-2); }
+.scrub .truthmark { position: absolute; top: 0; width: 3px; height: 10px; background: var(--stamp); transform: translateX(-1px); }
 .scrub .first { position: absolute; top: -2px; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 9px solid var(--stamp); transform: translateX(-5px); }
 .clock { font-family: var(--mono); font-size: 12px; min-width: 110px; text-align: right; }
 

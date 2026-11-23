@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { activeBands, armsRaceReading, bannerState, cartelRun, firstAlarm, runningMean, tapeLines, wilson, withDefaults } from "./logic";
+import { activeBands, armsRaceReading, bannerState, cartelRun, firstAlarm, lensLegend, runningMean, tapeLines, wilson, withDefaults } from "./logic";
 import { makeRace, makeRun, makeScores } from "./test/fixtures";
 
 describe("activeBands", () => {
@@ -13,6 +13,25 @@ describe("activeBands", () => {
   it("ignores tenders after t and inactive ones", () => {
     expect(activeBands([false, true, true, true], 2)).toEqual([{ from: 1.5, to: 2.5 }]);
     expect(activeBands([false, false], 2)).toEqual([]);
+  });
+});
+
+describe("lensLegend", () => {
+  // the fixture's cartel is active in every tender except 1, 6, 11, 16 and 21
+  it("counts the tenders played in which collusion was active", () => {
+    expect(lensLegend(makeRun(), 6)).toBe("collusion active: 4 of 6 tenders played");
+    expect(lensLegend(makeRun(), 0)).toBe("collusion active");
+  });
+  it("says so when the market is honest", () => {
+    expect(lensLegend(makeRun({ collusive: false }), 6)).toBe("no collusion in this market");
+  });
+  it("says the red marks are the source's own labels for a real window", () => {
+    const real = makeRun();
+    real.params = { ...real.params, mechanism: "real_italy" };
+    expect(lensLegend(real, 6)).toBe("labelled collusive in the source: 4 of 6 tenders played");
+    const none = makeRun({ collusive: false });
+    none.params = { ...none.params, mechanism: "real_italy" };
+    expect(lensLegend(none, 6)).toBe("no tender in this window is labelled collusive");
   });
 });
 

@@ -69,11 +69,13 @@ export function Transport({ run, playhead, playing, speed, lens, onPlay, onPause
               <i key={k} className="tick" style={{ left: pos(MIN_SCORED_TENDERS + k) }} />
             ))}
             {fa !== null && <i className="first" style={{ left: pos(fa) }} title={`first alarm at tender ${fa}`} />}
+            {lens &&
+              run.market.truth.active.slice(0, playhead).map((a, i) => a && <i key={i} className="truthmark" data-t={i + 1} style={{ left: pos(i + 1) }} />)}
           </div>
         )}
       </div>
       <span className="clock" aria-live="off">{run ? `tender ${playhead} / ${n}` : "no market yet"}</span>
-      <button type="button" aria-pressed={lens} onClick={onLens} disabled={!run} title="Reveal who is in the cartel (R)">
+      <button type="button" aria-pressed={lens} onClick={onLens} disabled={!run} title="Show where collusion is actually happening (R)">
         Regulator&apos;s lens
       </button>
     </div>
@@ -83,15 +85,16 @@ export function Transport({ run, playhead, playing, speed, lens, onPlay, onPause
 interface TapeProps {
   run: Run | null;
   upTo: number;
+  lens: boolean;
 }
 
-export function Tape({ run, upTo }: TapeProps) {
+export function Tape({ run, upTo, lens }: TapeProps) {
   const lines = run ? tapeLines(run, upTo).slice(-3) : [];
   return (
     <div className="tape" aria-live="polite" aria-label="Tape">
       {!run && <div className="ln">waiting for a market...</div>}
       {lines.map((l) => (
-        <div key={`${l.tender}-${l.text}`} className={`ln ${l.kind}`}>
+        <div key={`${l.tender}-${l.text}`} className={`ln ${l.kind} ${lens && run?.market.truth.active[l.tender - 1] ? "truth" : ""}`}>
           {l.text}
         </div>
       ))}
@@ -103,10 +106,12 @@ interface StripProps {
   run: Run;
   detectors: DetectorInfo[];
   playhead: number;
+  lens: boolean;
   onJump: (t: number) => void;
 }
 
-const ROW_HEIGHT = 12;
+const ROW_HEIGHT = 11;
+const TRUTH_HEIGHT = 4; // pixels above the rows for the lens bar
 
 function verdict(run: Run, name: string, t: number, playhead: number): "hatch" | "unplayed" | "alarm" | "quiet" {
   if (t < MIN_SCORED_TENDERS) return "hatch";
@@ -118,17 +123,19 @@ function verdict(run: Run, name: string, t: number, playhead: number): "hatch" |
 const SAYS = { hatch: "not scored yet (needs 10)", unplayed: "not played yet", alarm: "alarm", quiet: "quiet" };
 
 /** Our detectors' alarms over the whole run as one SVG: a row per detector, a cell per tender. */
-export function AlarmStrip({ run, detectors, playhead, onJump }: StripProps) {
+export function AlarmStrip({ run, detectors, playhead, lens, onJump }: StripProps) {
   const [tip, setTip] = useState<{ t: number; row: number; x: number; y: number } | null>(null);
   const n = run.market.n_tenders;
   const rows = detectors.filter((d) => d.ours);
+  const active = run.market.truth.active;
+  const rowUnits = rows.length + TRUTH_HEIGHT / ROW_HEIGHT; // the svg is measured in rows
 
   const under = (e: MouseEvent<SVGSVGElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) return null;
     return {
       t: Math.min(n, Math.max(1, Math.floor(((e.clientX - box.left) / box.width) * n) + 1)),
-      row: Math.min(rows.length - 1, Math.max(0, Math.floor(((e.clientY - box.top) / box.height) * rows.length))),
+      row: Math.min(rows.length - 1, Math.floor(((e.clientY - box.top) / box.height) * rowUnits - TRUTH_HEIGHT / ROW_HEIGHT)),
     };
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -137,7 +144,12 @@ export function AlarmStrip({ run, detectors, playhead, onJump }: StripProps) {
     e.preventDefault();
     onJump(to);
   };
-  const name = tip ? rows[tip.row].name : "";
+  const tipText = (t: { t: number; row: number }) => {
+    if (t.row < 0) return lens ? `tender ${t.t}: ${active[t.t - 1] ? "collusion active" : "no collusion"}` : null;
+    const name = rows[t.row].name;
+    return `${name} after ${t.t} tenders: ${SAYS[verdict(run, name, t.t, playhead)]}`;
+  };
+  const tipLine = tip ? tipText(tip) : null;
 
   return (
     <div
@@ -157,9 +169,9 @@ export function AlarmStrip({ run, detectors, playhead, onJump }: StripProps) {
         ))}
       </div>
       <svg
-        viewBox={`0 0 ${n} ${rows.length}`}
+        viewBox={`0 0 ${n} ${rowUnits}`}
         preserveAspectRatio="none"
-        height={rows.length * ROW_HEIGHT}
+        height={rows.length * ROW_HEIGHT + TRUTH_HEIGHT}
         onClick={(e) => {
           const at = under(e);
           if (at) onJump(at.t);
@@ -170,16 +182,18 @@ export function AlarmStrip({ run, detectors, playhead, onJump }: StripProps) {
         }}
         onMouseLeave={() => setTip(null)}
       >
+        {lens &&
+          active.slice(0, playhead).map((a, i) => a && <rect key={`truth-${i}`} className="truth" data-t={i + 1} x={i} y={0} width={0.9} height={TRUTH_HEIGHT / ROW_HEIGHT - 0.1} />)}
         {rows.map((d, r) =>
           Array.from({ length: n }, (_, i) => (
-            <rect key={`${d.name}-${i}`} className={`cell ${verdict(run, d.name, i + 1, playhead)}`} data-row={d.name} data-t={i + 1} x={i} y={r} width={0.9} height={0.8} />
+            <rect key={`${d.name}-${i}`} className={`cell ${verdict(run, d.name, i + 1, playhead)}`} data-row={d.name} data-t={i + 1} x={i} y={TRUTH_HEIGHT / ROW_HEIGHT + r} width={0.9} height={0.8} />
           )),
         )}
-        {playhead >= 1 && <rect className="now" x={playhead - 1} y={0} width={1} height={rows.length} />}
+        {playhead >= 1 && <rect className="now" x={playhead - 1} y={0} width={1} height={rowUnits} />}
       </svg>
-      {tip && (
+      {tip && tipLine && (
         <div className="tooltip" style={{ left: tip.x + 12, top: tip.y - 32 }}>
-          {`${name} after ${tip.t} tenders: ${SAYS[verdict(run, name, tip.t, playhead)]}`}
+          {tipLine}
         </div>
       )}
     </div>

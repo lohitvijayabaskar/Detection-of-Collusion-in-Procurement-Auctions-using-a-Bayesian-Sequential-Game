@@ -14,6 +14,16 @@ export function activeBands(active: boolean[], t: number): { from: number; to: n
   return bands;
 }
 
+/** The lens legend: what the red marks mean in this run, and how many of the tenders played carry one. */
+export function lensLegend(run: Run, playhead: number): string {
+  const real = run.params.mechanism.startsWith("real_");
+  const active = run.market.truth.active;
+  if (!active.some(Boolean)) return real ? "no tender in this window is labelled collusive" : "no collusion in this market";
+  const what = real ? "labelled collusive in the source" : "collusion active";
+  if (playhead <= 0) return what;
+  return `${what}: ${active.slice(0, playhead).filter(Boolean).length} of ${playhead} tenders played`;
+}
+
 export type BannerState = "evaded" | "caught" | "honest_quiet" | "false_alarm";
 
 export function bannerState(collusive: boolean, caughtOurs: number): BannerState {

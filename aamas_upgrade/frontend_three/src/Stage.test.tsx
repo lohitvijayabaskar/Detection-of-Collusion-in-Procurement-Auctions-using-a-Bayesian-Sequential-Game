@@ -33,8 +33,8 @@ describe("niceTicks", () => {
   });
 });
 
-function renderStage(opts: { elapsed?: number; animating?: boolean; playhead?: number; lens?: boolean; pinned?: number | null } = {}) {
-  const run = makeRun({ withScores: false });
+function renderStage(opts: { elapsed?: number; animating?: boolean; playhead?: number; lens?: boolean; pinned?: number | null; collusive?: boolean } = {}) {
+  const run = makeRun({ withScores: false, collusive: opts.collusive });
   const playhead = opts.playhead ?? 0;
   const beats = opts.animating === false ? null : buildBeats(run.market.bids[playhead], run.market.estimate[playhead], run.market.winners[playhead], 1);
   const onPin = vi.fn();
@@ -79,11 +79,30 @@ describe("Stage", () => {
 
   it("tints the cartel's lanes and shades their tenders only when the lens is on", () => {
     const off = renderStage({ animating: false, playhead: 6, lens: false });
-    expect(off.svg.querySelectorAll("rect[fill='var(--ours)']")).toHaveLength(0);
+    expect(off.svg.querySelectorAll("line[stroke='var(--ours)']")).toHaveLength(0);
     off.view.unmount();
     const on = renderStage({ animating: false, playhead: 6, lens: true });
-    expect(on.svg.querySelectorAll("rect[fill='var(--ours)']").length).toBeGreaterThan(0);
+    expect(on.svg.querySelectorAll("line[stroke='var(--ours)']").length).toBeGreaterThan(0);
     expect(on.svg.querySelectorAll("circle[fill='var(--ours)']").length).toBeGreaterThan(0);
+  });
+
+  it("marks the tenders in which collusion is active as red hatched bands, only when the lens is on", () => {
+    const off = renderStage({ animating: false, playhead: 6, lens: false });
+    expect(off.svg.querySelectorAll("rect.truth-band")).toHaveLength(0);
+    expect(screen.queryByText(/collusion active/)).not.toBeInTheDocument();
+    off.view.unmount();
+    // active in tenders 2 to 5 of the 6 played: one band
+    const on = renderStage({ animating: false, playhead: 6, lens: true });
+    const bands = on.svg.querySelectorAll("rect.truth-band");
+    expect(bands).toHaveLength(1);
+    expect(bands[0]).toHaveAttribute("fill", "url(#collusion-hatch)");
+    expect(screen.getByText("collusion active: 4 of 6 tenders played")).toBeInTheDocument();
+  });
+
+  it("draws no red band and says so when the market has no collusion", () => {
+    const on = renderStage({ animating: false, playhead: 6, lens: true, collusive: false });
+    expect(on.svg.querySelectorAll("rect.truth-band")).toHaveLength(0);
+    expect(screen.getByText("no collusion in this market")).toBeInTheDocument();
   });
 
   it("pins a firm when its lane label is clicked and shows its thread", () => {

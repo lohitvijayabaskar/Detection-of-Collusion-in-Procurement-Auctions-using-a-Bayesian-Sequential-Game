@@ -1,7 +1,7 @@
 import { memo, useMemo, useState } from "react";
 
 import { type Beats, easeOut, flightState } from "./choreography";
-import { activeBands } from "./logic";
+import { activeBands, lensLegend } from "./logic";
 import type { Run } from "./types";
 
 export const W = 1000;
@@ -111,7 +111,7 @@ const History = memo(function History({ run, playhead, lens, pinnedFirm, g, onTi
   return (
     <g>
       {bands.map((b) => (
-        <rect key={b.from} x={HIST_X + ((b.from - 0.5) / m.n_tenders) * HIST_W} y={PAD_TOP - 6} width={((b.to - b.from) / m.n_tenders) * HIST_W} height={H - PAD_TOP - PAD_BOTTOM + 12} fill="var(--ours)" fillOpacity={0.13} />
+        <rect key={b.from} className="truth-band" x={HIST_X + ((b.from - 0.5) / m.n_tenders) * HIST_W} y={PAD_TOP - 6} width={((b.to - b.from) / m.n_tenders) * HIST_W} height={H - PAD_TOP - PAD_BOTTOM + 12} fill="url(#collusion-hatch)" />
       ))}
       {thread.length > 1 && <polyline points={thread.join(" ")} fill="none" stroke="var(--ink)" strokeWidth={1.2} strokeDasharray="3 2" />}
       {dots}
@@ -153,6 +153,17 @@ export default function Stage({ run, playhead, elapsed, beats, lens, pinnedFirm,
         <text className="zone-title" x={8} y={22}>Firms</text>
         <text className="zone-title" x={TABLE_X} y={22}>Sealed bids, this tender</text>
         <text className="zone-title" x={HIST_X} y={22}>History (bid / public estimate)</text>
+        <defs>
+          <pattern id="collusion-hatch" width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <rect width={6} height={6} fill="var(--stamp)" fillOpacity={0.08} />
+            <line x1={0} y1={0} x2={0} y2={6} stroke="var(--stamp)" strokeOpacity={0.4} strokeWidth={1.5} />
+          </pattern>
+        </defs>
+        {lens && (
+          <text className="zone-title lens-legend" x={W - 12} y={22} textAnchor="end">
+            {lensLegend(run, playhead)}
+          </text>
+        )}
         <line x1={TABLE_X - 8} x2={TABLE_X - 8} y1={PAD_TOP - 8} y2={H - PAD_BOTTOM + 6} stroke="var(--ink)" />
         <line x1={HIST_X - 10} x2={HIST_X - 10} y1={PAD_TOP - 8} y2={H - PAD_BOTTOM + 6} stroke="var(--ink)" />
 

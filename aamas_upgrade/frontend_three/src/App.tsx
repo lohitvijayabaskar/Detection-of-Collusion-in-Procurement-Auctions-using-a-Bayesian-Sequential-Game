@@ -348,8 +348,8 @@ export default function App() {
       <footer className="foot">
         <Transport run={run} playhead={state.playhead} playing={state.playing} speed={state.speed} lens={state.lens} onPlay={play} onPause={() => dispatch({ type: "pause" })} onStep={step} onScrub={stepTo} onSpeed={(s) => dispatch({ type: "setSpeed", value: s })} onLens={() => dispatch({ type: "toggleLens" })} />
         {run && <Evidence run={run} index={evidenceIndex} progress={evidenceProgress} />}
-        <Tape run={run} upTo={tapeTo} />
-        {run && meta && <AlarmStrip run={run} detectors={meta.detectors} playhead={shownT} onJump={stepTo} />}
+        <Tape run={run} upTo={tapeTo} lens={state.lens} />
+        {run && meta && <AlarmStrip run={run} detectors={meta.detectors} playhead={shownT} lens={state.lens} onJump={stepTo} />}
       </footer>
 
       {seen.current.has("cartel") && (

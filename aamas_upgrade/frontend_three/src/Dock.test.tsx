@@ -49,6 +49,16 @@ describe("Transport", () => {
     expect(screen.getByText("no market yet")).toBeInTheDocument();
   });
 
+  it("marks the tenders played in which collusion is active on the scrubber, only when the lens is on", () => {
+    const run = makeRun({ n: 25 });
+    const props = { run, playhead: 6, playing: false, speed: 1, onPlay: () => {}, onPause: () => {}, onStep: () => {}, onScrub: () => {}, onSpeed: () => {}, onLens: () => {} };
+    const { container, rerender } = render(<Transport {...props} lens={false} />);
+    expect(container.querySelectorAll(".truthmark")).toHaveLength(0);
+    rerender(<Transport {...props} lens />);
+    // tenders 2, 3, 4, 5 of the 6 played
+    expect([...container.querySelectorAll(".truthmark")].map((e) => e.getAttribute("data-t"))).toEqual(["2", "3", "4", "5"]);
+  });
+
   it("marks the first alarm on the scrubber", () => {
     const run = makeRun({ n: 25, earlyAlarms: [] });
     run.scores[14] = makeScores(["stat_auc"]);
@@ -60,17 +70,27 @@ describe("Transport", () => {
 
 describe("Tape", () => {
   it("keeps the last three lines and waits when there is no market", () => {
-    const { unmount } = render(<Tape run={null} upTo={0} />);
+    const { unmount } = render(<Tape run={null} upTo={0} lens={false} />);
     expect(screen.getByText("waiting for a market...")).toBeInTheDocument();
     unmount();
-    render(<Tape run={makeRun({ withScores: false })} upTo={9} />);
+    render(<Tape run={makeRun({ withScores: false })} upTo={9} lens={false} />);
     const lines = screen.getByLabelText("Tape").querySelectorAll(".ln");
     expect(lines).toHaveLength(3);
     expect(lines[2].textContent).toContain("T09");
     expect(lines[0].textContent).toContain("T07");
   });
+  it("marks the tenders in which collusion is active, only when the lens is on", () => {
+    const run = makeRun({ withScores: false }); // active in every tender except 1, 6, 11, 16, 21
+    const { container, rerender } = render(<Tape run={run} upTo={7} lens={false} />);
+    expect(container.querySelectorAll(".ln.truth")).toHaveLength(0);
+    rerender(<Tape run={run} upTo={7} lens />);
+    const mark = (n: string) => [...container.querySelectorAll(".ln")].find((l) => l.textContent?.includes(n));
+    expect(mark("T05")).toHaveClass("truth");
+    expect(mark("T06")).not.toHaveClass("truth");
+    expect(mark("T07")).toHaveClass("truth");
+  });
   it("is a polite live region for assistive tools", () => {
-    render(<Tape run={makeRun()} upTo={3} />);
+    render(<Tape run={makeRun()} upTo={3} lens={false} />);
     expect(screen.getByLabelText("Tape")).toHaveAttribute("aria-live", "polite");
   });
 });
@@ -85,7 +105,7 @@ describe("AlarmStrip", () => {
   };
 
   it("is one focusable slider with four rows of ours, not 100 buttons, and no published rows", () => {
-    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} onJump={() => {}} />);
+    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} lens={false} onJump={() => {}} />);
     expect(screen.getAllByText(/^(full_gbm|previous|stat_auc|rl_screens)$/)).toHaveLength(4);
     expect(screen.queryByText("benford")).not.toBeInTheDocument();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
@@ -97,7 +117,7 @@ describe("AlarmStrip", () => {
   });
 
   it("marks the warm-up, alarms and quiet tenders up to the playhead, and leaves later tenders unplayed", () => {
-    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} onJump={() => {}} />);
+    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} lens={false} onJump={() => {}} />);
     expect(cell(container, "full_gbm", 5)).toHaveClass("hatch");
     expect(cell(container, "full_gbm", 12)).toHaveClass("alarm");
     expect(cell(container, "previous", 12)).toHaveClass("quiet");
@@ -106,7 +126,7 @@ describe("AlarmStrip", () => {
 
   it("moves the playhead with the arrow keys, Home and End, and stays inside 0 to the last tender", () => {
     const onJump = vi.fn();
-    const { rerender } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} onJump={onJump} />);
+    const { rerender } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} lens={false} onJump={onJump} />);
     const strip = screen.getByRole("slider");
     fireEvent.keyDown(strip, { key: "ArrowRight" });
     fireEvent.keyDown(strip, { key: "ArrowLeft" });
@@ -114,21 +134,45 @@ describe("AlarmStrip", () => {
     fireEvent.keyDown(strip, { key: "End" });
     expect(onJump.mock.calls).toEqual([[16], [14], [0], [25]]);
     onJump.mockClear();
-    rerender(<AlarmStrip run={run} detectors={META.detectors} playhead={25} onJump={onJump} />);
+    rerender(<AlarmStrip run={run} detectors={META.detectors} playhead={25} lens={false} onJump={onJump} />);
     fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
     expect(onJump).toHaveBeenCalledWith(25);
   });
 
   it("jumps to the tender under the pointer: x = 125 of 250 over 25 tenders is tender 13", () => {
     const onJump = vi.fn();
-    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} onJump={onJump} />);
+    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} lens={false} onJump={onJump} />);
     sized(container);
     fireEvent.click(container.querySelector("svg") as SVGSVGElement, { clientX: 125, clientY: 20 });
     expect(onJump).toHaveBeenCalledWith(13);
   });
 
+  it("draws a red bar above the rows for the tenders played in which collusion is active, only when the lens is on", () => {
+    const { container, rerender } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} lens={false} onJump={() => {}} />);
+    expect(container.querySelectorAll("rect.truth")).toHaveLength(0);
+    rerender(<AlarmStrip run={run} detectors={META.detectors} playhead={15} lens onJump={() => {}} />);
+    // tenders 1 to 15, active except 1, 6 and 11
+    expect(container.querySelectorAll("rect.truth")).toHaveLength(12);
+    expect(container.querySelector('rect.truth[data-t="7"]')).not.toBeNull();
+    expect(container.querySelector('rect.truth[data-t="6"]')).toBeNull();
+  });
+
+  it("names the truth of the tender under the bar, with the lens on only", () => {
+    const { container, rerender } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} lens onJump={() => {}} />);
+    sized(container);
+    const svg = container.querySelector("svg") as SVGSVGElement;
+    fireEvent.mouseMove(svg, { clientX: 65, clientY: 2 }); // tender 7, the bar
+    expect(screen.getByText("tender 7: collusion active")).toBeInTheDocument();
+    fireEvent.mouseMove(svg, { clientX: 55, clientY: 2 }); // tender 6
+    expect(screen.getByText("tender 6: no collusion")).toBeInTheDocument();
+    rerender(<AlarmStrip run={run} detectors={META.detectors} playhead={15} lens={false} onJump={() => {}} />);
+    sized(container);
+    fireEvent.mouseMove(container.querySelector("svg") as SVGSVGElement, { clientX: 65, clientY: 2 });
+    expect(screen.queryByText(/collusion/)).not.toBeInTheDocument();
+  });
+
   it("says in a tooltip which detector, which tender and what it did, and hides it on leaving", () => {
-    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} onJump={() => {}} />);
+    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} lens={false} onJump={() => {}} />);
     sized(container);
     const svg = container.querySelector("svg") as SVGSVGElement;
     fireEvent.mouseMove(svg, { clientX: 115, clientY: 6 }); // tender 12, first row
