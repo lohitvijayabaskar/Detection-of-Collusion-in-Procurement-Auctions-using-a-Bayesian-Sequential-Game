@@ -1,0 +1,117 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import ResultsDialog from "./ResultsDialog";
+import { META, makeRun } from "./test/fixtures";
+import type { Run } from "./types";
+
+// Collusion is active in every tender except 1, 6, 11, 16 and 21, so of the 16 scored tenders (10 to 25) 13 are collusive and 3 are
+// honest (11, 16, 21). full_gbm alarms from tender 10 to 24 and is quiet at 25: it catches 12 of the 13, and alarms in all 3 honest ones.
+const RUN = makeRun({ n: 25, earlyAlarms: ["full_gbm"] });
+
+function open(over: Partial<Parameters<typeof ResultsDialog>[0]> = {}, run: Run = RUN) {
+  const fns = { onRegulator: vi.fn(), onAutoOpen: vi.fn(), onShow: vi.fn(), onClose: vi.fn() };
+  render(<ResultsDialog run={run} detectors={META.detectors} regulator="full_gbm" autoOpen {...fns} {...over} />);
+  return fns;
+}
+const rowOf = (name: string) => screen.getByRole("button", { name }).closest("tr") as HTMLElement;
+const cells = (name: string) => within(rowOf(name)).getAllByRole("cell").map((c) => c.textContent);
+
+describe("ResultsDialog", () => {
+  it("is a dialog named Run results, holds focus, and says which run it is about", () => {
+    open();
+    const dialog = screen.getByRole("dialog", { name: "Run results" });
+    expect(dialog).toHaveFocus();
+    expect(dialog).toHaveAttribute("aria-modal", "true");
+    expect(within(dialog).getByText("run #1 - cover bidding - seed 7")).toBeInTheDocument();
+  });
+
+  it("says how many tenders were scored and what that leaves out", () => {
+    open();
+    expect(screen.getByText("16 of 25 tenders were scored (detectors start at tender 10): collusion was active in 13 of them and not in 3.")).toBeInTheDocument();
+    expect(screen.getByText(/Cases from one run are not independent/)).toBeInTheDocument();
+  });
+
+  it("has a row for each regulator: ours, the published ones without their prefix, and the stand-in for our four", () => {
+    open();
+    expect(screen.getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["full_gbm", "previous", "stat_auc", "rl_screens", "variance_screen", "benford", "any of our four"]);
+  });
+
+  it("counts caught, missed, false alarms and quiet honest tenders, and the rates out of the tenders they are out of", () => {
+    open();
+    // columns: TP, FN, FP, TN, TPR, FPR
+    expect(cells("full_gbm")).toEqual(["12", "1", "3", "0", "12 of 13 (92%)", "3 of 3 (100%)"]);
+    expect(cells("previous")).toEqual(["0", "13", "0", "3", "0 of 13 (0%)", "0 of 3 (0%)"]);
+    expect(cells("benford")).toEqual(["0", "13", "0", "3", "0 of 13 (0%)", "0 of 3 (0%)"]);
+    expect(cells("any of our four")).toEqual(["12", "1", "3", "0", "12 of 13 (92%)", "3 of 3 (100%)"]);
+  });
+
+  it("draws a bar for each rate, as long as the rate", () => {
+    open();
+    const bars = [...rowOf("full_gbm").querySelectorAll("svg.rbar rect.fill")].map((r) => Number(r.getAttribute("width")));
+    expect(bars[0]).toBeCloseTo((12 / 13) * 100, 6);
+    expect(bars[1]).toBeCloseTo(100, 6);
+  });
+
+  it("says there is nothing to catch, not 0, when the run has no collusive tenders", () => {
+    open({}, makeRun({ n: 25, collusive: false, earlyAlarms: ["full_gbm"] }));
+    // 16 honest scored tenders; full_gbm alarms in 15 of them
+    expect(cells("full_gbm")).toEqual(["0", "0", "15", "1", "no collusive tenders", "15 of 16 (94%)"]);
+  });
+
+  it("says there are no honest tenders to alarm on when every scored tender is collusive", () => {
+    const all = makeRun({ n: 25, earlyAlarms: ["full_gbm"] });
+    all.market = { ...all.market, truth: { ...all.market.truth, active: all.market.truth.active.map(() => true) } };
+    open({}, all);
+    expect(cells("full_gbm")).toEqual(["15", "1", "0", "0", "15 of 16 (94%)", "no honest tenders"]);
+  });
+
+  it("marks the regulator the lens is judging, and lets the viewer pick another", () => {
+    const f = open({ regulator: "previous" });
+    expect(rowOf("previous")).toHaveAttribute("aria-current", "true");
+    expect(rowOf("full_gbm")).not.toHaveAttribute("aria-current");
+    fireEvent.click(screen.getByRole("button", { name: "benford" }));
+    expect(f.onRegulator).toHaveBeenCalledWith("pub:benford");
+  });
+
+  it("closes with the Close button, Escape, or a click outside, and not with a click inside", () => {
+    const f = open();
+    const dialog = screen.getByRole("dialog");
+    fireEvent.click(screen.getByRole("button", { name: "Close (Esc)" }));
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    fireEvent.mouseDown(dialog);
+    expect(f.onClose).toHaveBeenCalledTimes(2);
+    fireEvent.mouseDown(dialog.parentElement as HTMLElement);
+    expect(f.onClose).toHaveBeenCalledTimes(3);
+  });
+
+  it("puts the chosen regulator on the desk", () => {
+    const f = open();
+    fireEvent.click(screen.getByRole("button", { name: "Show on the desk" }));
+    expect(f.onShow).toHaveBeenCalled();
+  });
+
+  it("offers to stop opening after each run, and says what is set", () => {
+    const f = open({ autoOpen: true });
+    const box = screen.getByRole("checkbox", { name: "Open after each run" });
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    expect(f.onAutoOpen).toHaveBeenCalledWith(false);
+  });
+
+  it("keeps the shortcuts of the desk behind it from firing, and keeps Tab inside", () => {
+    open();
+    const dialog = screen.getByRole("dialog");
+    const heard = vi.fn();
+    window.addEventListener("keydown", heard);
+    fireEvent.keyDown(dialog, { key: "r" });
+    window.removeEventListener("keydown", heard);
+    expect(heard).not.toHaveBeenCalled();
+    const last = screen.getByRole("button", { name: "Show on the desk" });
+    last.focus();
+    fireEvent.keyDown(last, { key: "Tab" });
+    expect(screen.getByRole("button", { name: "Close (Esc)" })).toHaveFocus();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Close (Esc)" }), { key: "Tab", shiftKey: true });
+    expect(last).toHaveFocus();
+  });
+});

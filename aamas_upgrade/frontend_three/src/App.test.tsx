@@ -5,6 +5,7 @@ vi.mock("./api");
 
 import App, { DEFAULT } from "./App";
 import { withDefaults } from "./logic";
+import { AUTO_OPEN_KEY } from "./prefs";
 import * as api from "./api";
 import { DETECTORS, META, makeMarket, makePolicy, makeRace, makeScores, makeScreens, makeDefection, makeRealSummary, makeRealWindow, makeRegulate } from "./test/fixtures";
 import type { StreamEvent, Tour } from "./types";
@@ -27,6 +28,7 @@ const TOUR: Tour = {
 };
 
 beforeEach(() => {
+  localStorage.setItem(AUTO_OPEN_KEY, "0"); // the results pop-up is tested on its own below; elsewhere it would cover the desk
   mocked.getMeta.mockResolvedValue(META);
   mocked.getScoreboard.mockResolvedValue({ simulated_macro_auc: { full_gbm: 0.862 }, real: null });
   mocked.getTour.mockResolvedValue(TOUR);
@@ -40,6 +42,7 @@ beforeEach(() => {
   });
 });
 afterEach(() => {
+  localStorage.clear();
   vi.clearAllMocks();
   vi.useRealTimers();
 });
@@ -372,6 +375,91 @@ describe("App: be the regulator", () => {
     openMenu("All about the detectors studied", "Learning detectors", "Be the regulator");
     expect(screen.getByRole("dialog", { name: "All about the detectors studied" })).toBeInTheDocument();
     expect(screen.getByText(/You are the regulator/)).toBeInTheDocument();
+  });
+});
+
+describe("App: the run results pop-up", () => {
+  beforeEach(() => localStorage.setItem(AUTO_OPEN_KEY, "1"));
+  const scrubTo = (t: number) => fireEvent.change(screen.getByLabelText("Tenders played"), { target: { value: String(t) } });
+  const results = () => screen.queryByRole("dialog", { name: "Run results" });
+
+  it("opens by itself when the run has finished playing and scoring, and not before", async () => {
+    await openFirstTender();
+    scrubTo(12);
+    expect(results()).not.toBeInTheDocument();
+    scrubTo(N);
+    expect(await screen.findByRole("dialog", { name: "Run results" })).toBeInTheDocument();
+    expect(screen.getByText(/of 25 tenders were scored/)).toBeInTheDocument();
+  });
+
+  it("closes on Escape, returns focus to the regulator selector, and does not reopen when the viewer scrubs back to the end", async () => {
+    await openFirstTender();
+    scrubTo(N);
+    const dialog = await screen.findByRole("dialog", { name: "Run results" });
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    expect(results()).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Regulator shown by the lens")).toHaveFocus();
+    scrubTo(10);
+    scrubTo(N);
+    expect(results()).not.toBeInTheDocument();
+  });
+
+  it("can be opened again from the Run results button", async () => {
+    await openFirstTender();
+    scrubTo(N);
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Run results" })).getByRole("button", { name: "Close (Esc)" }));
+    expect(results()).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Run results" }));
+    expect(results()).toBeInTheDocument();
+  });
+
+  it("stays shut when the viewer turned off Open after each run, remembers the choice, and the button still works", async () => {
+    await openFirstTender();
+    scrubTo(N);
+    const dialog = await screen.findByRole("dialog", { name: "Run results" });
+    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Open after each run" }));
+    expect(localStorage.getItem(AUTO_OPEN_KEY)).toBe("0");
+    fireEvent.keyDown(dialog, { key: "Escape" });
+    // a second run finishes without the pop-up
+    fireEvent.click(screen.getByRole("button", { name: "Back to the start" }));
+    openMenu("Cartel members", "Non-learning members", "Set up a market");
+    fireEvent.click(screen.getByRole("button", { name: /Run this market/ }));
+    await screen.findByText(/run #2/);
+    fireEvent.keyDown(window, { key: "Escape" });
+    scrubTo(N);
+    expect(results()).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Run results" }));
+    expect(results()).toBeInTheDocument();
+  });
+
+  it("does not open while a tour story plays", async () => {
+    render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Take the guided tour" }));
+    await screen.findByText("First story");
+    scrubTo(N);
+    expect(results()).not.toBeInTheDocument();
+  });
+
+  it("does not open in booth mode", async () => {
+    window.history.pushState({}, "", "/?booth=1");
+    try {
+      await openFirstTender();
+      scrubTo(N);
+      expect(results()).not.toBeInTheDocument();
+    } finally {
+      window.history.pushState({}, "", "/");
+    }
+  });
+
+  it("puts a regulator picked in the table on the desk, with the lens on", async () => {
+    await openFirstTender();
+    scrubTo(N);
+    const dialog = await screen.findByRole("dialog", { name: "Run results" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "previous" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Show on the desk" }));
+    expect(results()).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Regulator shown by the lens")).toHaveValue("previous");
+    expect(screen.getByRole("button", { name: /Regulator's lens/ })).toHaveAttribute("aria-pressed", "true");
   });
 });
 

@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useState, type KeyboardEvent, type MouseEvent, type RefObject } from "react";
 
 import { firstAlarm, tapeLines } from "./logic";
 import { ANY_OURS, regulatorLabel, verdictSays, type TenderVerdict } from "./metrics";
@@ -29,6 +29,9 @@ interface TransportProps {
   detectors: DetectorInfo[];
   regulator: string;
   onRegulator: (name: string) => void;
+  regulatorRef: RefObject<HTMLSelectElement>; // so focus can return here when the results close
+  resultsReady: boolean;
+  onResults: () => void;
   onPlay: () => void;
   onPause: () => void;
   onStep: (delta: number) => void;
@@ -37,7 +40,7 @@ interface TransportProps {
   onLens: () => void;
 }
 
-export function Transport({ run, playhead, playing, speed, lens, verdicts, detectors, regulator, onRegulator, onPlay, onPause, onStep, onScrub, onSpeed, onLens }: TransportProps) {
+export function Transport({ run, playhead, playing, speed, lens, verdicts, detectors, regulator, onRegulator, regulatorRef, resultsReady, onResults, onPlay, onPause, onStep, onScrub, onSpeed, onLens }: TransportProps) {
   const n = run?.market.n_tenders ?? 0;
   const fa = run ? firstAlarm(run) : null;
   const pos = (t: number) => `${(t / Math.max(n, 1)) * 100}%`;
@@ -79,7 +82,7 @@ export function Transport({ run, playhead, playing, speed, lens, verdicts, detec
         )}
       </div>
       <span className="clock" aria-live="off">{run ? `tender ${playhead} / ${n}` : "no market yet"}</span>
-      <select aria-label="Regulator shown by the lens" value={regulator} disabled={!run} onChange={(e) => onRegulator(e.target.value)}>
+      <select ref={regulatorRef} aria-label="Regulator shown by the lens" value={regulator} disabled={!run} onChange={(e) => onRegulator(e.target.value)}>
         <optgroup label="Ours">
           {detectors.filter((d) => d.ours).map((d) => (
             <option key={d.name} value={d.name}>{d.name}</option>
@@ -94,6 +97,9 @@ export function Transport({ run, playhead, playing, speed, lens, verdicts, detec
       </select>
       <button type="button" aria-pressed={lens} onClick={onLens} disabled={!run} title="Show where collusion is actually happening (R)">
         Regulator&apos;s lens
+      </button>
+      <button type="button" onClick={onResults} disabled={!resultsReady}>
+        Run results
       </button>
     </div>
   );

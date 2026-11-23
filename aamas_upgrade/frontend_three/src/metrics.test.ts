@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ANY_OURS, auc, confusion, ledgerRates, lensSummary, rates, reading, regulatorLabel, rocCurve, runRecord, scoredTenders, tenderVerdicts, type RunData } from "./metrics";
+import { ANY_OURS, auc, confusion, ledgerRates, lensSummary, rates, reading, regulatorLabel, regulatorList, rocCurve, runRecord, scoredTenders, tenderVerdicts, type RunData } from "./metrics";
 
 // Scores start after 10 tenders, so a run of 14 tenders has scored tenders 10..14 and `active` has 14 entries.
 function run(active: boolean[], per: Record<string, [score: number, alarm: boolean, threshold?: number][]>): RunData {
@@ -113,6 +113,18 @@ describe("lensSummary and regulatorLabel", () => {
     expect(regulatorLabel(ANY_OURS)).toBe("any of our four");
     expect(regulatorLabel("pub:benford")).toBe("benford");
     expect(regulatorLabel("full_gbm")).toBe("full_gbm");
+  });
+});
+
+describe("regulatorList", () => {
+  it("lists ours, then the published ones, then the stand-in for our four", () => {
+    const detectors = [
+      { name: "pub:benford", ours: false },
+      { name: "full_gbm", ours: true },
+      { name: "pub:variance_screen", ours: false },
+      { name: "previous", ours: true },
+    ];
+    expect(regulatorList(detectors)).toEqual(["full_gbm", "previous", "pub:benford", "pub:variance_screen", ANY_OURS]);
   });
 });
 

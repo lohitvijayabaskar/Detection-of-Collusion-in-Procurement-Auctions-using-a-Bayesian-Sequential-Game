@@ -19,6 +19,8 @@ import { AlarmStrip, Tape, Transport } from "./Dock";
 import { AboutBody, DetectorDetail, Drawer, SetupSheet } from "./Drawers";
 import Evidence from "./Evidence";
 import LensBar from "./LensBar";
+import { readAutoOpen, writeAutoOpen } from "./prefs";
+import ResultsDialog from "./ResultsDialog";
 import { friendlyError, withDefaults } from "./logic";
 import { tenderVerdicts } from "./metrics";
 import Stage from "./Stage";
@@ -82,6 +84,10 @@ export default function App() {
   const speedRef = useRef(state.speed);
   const lastInput = useRef(Date.now());
   const loopTour = useRef(false);
+  const regulatorRef = useRef<HTMLSelectElement>(null);
+  const [autoOpen, setAutoOpen] = useState(readAutoOpen);
+  const [resultsFor, setResultsFor] = useState<number | null>(null); // the run whose results are open
+  const resultsHandled = useRef<Set<number>>(new Set()); // runs that have already had their one chance to open the results
 
   const run = currentRun(state);
   const ghost = ghostRun(state);
@@ -210,6 +216,18 @@ export default function App() {
   );
   const story = tour && state.tourIndex !== null ? tour.stories[state.tourIndex] : null;
   const storyDone = !!run && state.playhead >= n && !state.playing && run.done;
+
+  // the results open once, when a run has played to its last tender and its scores are all in; never during a tour or in booth mode
+  const finished = !!run && run.done && !run.error && state.playhead >= n && !state.playing;
+  useEffect(() => {
+    if (!run || !finished || resultsHandled.current.has(run.id)) return;
+    resultsHandled.current.add(run.id);
+    if (autoOpen && !booth && state.tourIndex === null) setResultsFor(run.id);
+  }, [run, finished, autoOpen, booth, state.tourIndex]);
+  const closeResults = () => {
+    setResultsFor(null);
+    regulatorRef.current?.focus();
+  };
 
   // booth mode: attract loop after idle, full reset after longer idle
   useEffect(() => {
@@ -353,12 +371,30 @@ export default function App() {
       </main>
 
       <footer className="foot">
-        <Transport run={run} playhead={state.playhead} playing={state.playing} speed={state.speed} lens={state.lens} verdicts={verdicts} detectors={meta?.detectors ?? []} regulator={state.regulator} onRegulator={(name) => dispatch({ type: "setRegulator", name })} onPlay={play} onPause={() => dispatch({ type: "pause" })} onStep={step} onScrub={stepTo} onSpeed={(s) => dispatch({ type: "setSpeed", value: s })} onLens={() => dispatch({ type: "toggleLens" })} />
+        <Transport run={run} playhead={state.playhead} playing={state.playing} speed={state.speed} lens={state.lens} verdicts={verdicts} detectors={meta?.detectors ?? []} regulator={state.regulator} onRegulator={(name) => dispatch({ type: "setRegulator", name })} regulatorRef={regulatorRef} resultsReady={!!run && run.done && !run.error} onResults={() => run && setResultsFor(run.id)} onPlay={play} onPause={() => dispatch({ type: "pause" })} onStep={step} onScrub={stepTo} onSpeed={(s) => dispatch({ type: "setSpeed", value: s })} onLens={() => dispatch({ type: "toggleLens" })} />
         {run && <Evidence run={run} index={evidenceIndex} progress={evidenceProgress} />}
         <Tape run={run} upTo={tapeTo} verdicts={verdicts} />
         {run && meta && <AlarmStrip run={run} detectors={meta.detectors} playhead={shownT} verdicts={verdicts} onJump={stepTo} />}
       </footer>
 
+      {run && meta && resultsFor === run.id && (
+        <ResultsDialog
+          run={run}
+          detectors={meta.detectors}
+          regulator={state.regulator}
+          autoOpen={autoOpen}
+          onRegulator={(name) => dispatch({ type: "setRegulator", name })}
+          onAutoOpen={(on) => {
+            setAutoOpen(on);
+            writeAutoOpen(on);
+          }}
+          onShow={() => {
+            if (!state.lens) dispatch({ type: "toggleLens" });
+            closeResults();
+          }}
+          onClose={closeResults}
+        />
+      )}
       {seen.current.has("cartel") && (
         <Drawer title="Cartel members" hidden={openKind !== "cartel"} onClose={closeMenu}>
           <Tabs

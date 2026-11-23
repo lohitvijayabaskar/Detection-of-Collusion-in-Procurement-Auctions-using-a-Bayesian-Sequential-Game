@@ -1,3 +1,4 @@
+import { createRef } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -8,8 +9,8 @@ import { META, makeRun, makeScores } from "./test/fixtures";
 type TransportProps = Parameters<typeof Transport>[0];
 
 function transport(over: Partial<TransportProps> = {}) {
-  const fns = { onPlay: vi.fn(), onPause: vi.fn(), onStep: vi.fn(), onScrub: vi.fn(), onSpeed: vi.fn(), onLens: vi.fn(), onRegulator: vi.fn() };
-  const props: TransportProps = { run: makeRun(), playhead: 5, playing: false, speed: 1, lens: false, verdicts: null, detectors: META.detectors, regulator: "full_gbm", ...fns, ...over };
+  const fns = { onPlay: vi.fn(), onPause: vi.fn(), onStep: vi.fn(), onScrub: vi.fn(), onSpeed: vi.fn(), onLens: vi.fn(), onRegulator: vi.fn(), onResults: vi.fn() };
+  const props: TransportProps = { run: makeRun(), playhead: 5, playing: false, speed: 1, lens: false, verdicts: null, detectors: META.detectors, regulator: "full_gbm", regulatorRef: createRef(), resultsReady: true, ...fns, ...over };
   render(<Transport {...props} />);
   return fns;
 }
@@ -64,10 +65,23 @@ describe("Transport", () => {
     expect(f.onRegulator).toHaveBeenCalledWith("pub:benford");
   });
 
+  it("opens the run results from a button that waits until the run has finished", () => {
+    const ready = transport();
+    fireEvent.click(screen.getByRole("button", { name: "Run results" }));
+    expect(ready.onResults).toHaveBeenCalled();
+  });
+
+  it("keeps the run results button disabled while the run is still scoring, and gives the selector to the page so focus can return to it", () => {
+    const ref = createRef<HTMLSelectElement>();
+    transport({ resultsReady: false, regulatorRef: ref });
+    expect(screen.getByRole("button", { name: "Run results" })).toBeDisabled();
+    expect(ref.current).toBe(screen.getByLabelText("Regulator shown by the lens"));
+  });
+
   it("marks on the scrubber each tender played that carries a verdict, in the verdict's own class, only when the lens gives verdicts", () => {
     const run = makeRun({ n: 25, earlyAlarms: ["full_gbm"] }); // collusion active except in 1, 6, 11, 16, 21; full_gbm alarms from 10
     const marks = (container: HTMLElement) => [...container.querySelectorAll(".truthmark")].map((e) => `${e.getAttribute("data-t")}:${e.className.split(" ")[1]}`);
-    const props = { run, playhead: 12, playing: false, speed: 1, lens: true, detectors: META.detectors, regulator: "full_gbm", onPlay: () => {}, onPause: () => {}, onStep: () => {}, onScrub: () => {}, onSpeed: () => {}, onLens: () => {}, onRegulator: () => {} };
+    const props = { run, playhead: 12, playing: false, speed: 1, lens: true, detectors: META.detectors, regulator: "full_gbm", regulatorRef: createRef<HTMLSelectElement>(), resultsReady: true, onResults: () => {}, onPlay: () => {}, onPause: () => {}, onStep: () => {}, onScrub: () => {}, onSpeed: () => {}, onLens: () => {}, onRegulator: () => {} };
     const off = render(<Transport {...props} verdicts={null} />);
     expect(marks(off.container)).toEqual([]);
     off.unmount();
@@ -79,7 +93,7 @@ describe("Transport", () => {
     const run = makeRun({ n: 25, earlyAlarms: [] });
     run.scores[14] = makeScores(["stat_auc"]);
     const { container } = render(
-      <Transport run={run} playhead={0} playing={false} speed={1} lens={false} verdicts={null} detectors={META.detectors} regulator="full_gbm" onPlay={() => {}} onPause={() => {}} onStep={() => {}} onScrub={() => {}} onSpeed={() => {}} onLens={() => {}} onRegulator={() => {}} />,
+      <Transport run={run} playhead={0} playing={false} speed={1} lens={false} verdicts={null} detectors={META.detectors} regulator="full_gbm" regulatorRef={createRef()} resultsReady onResults={() => {}} onPlay={() => {}} onPause={() => {}} onStep={() => {}} onScrub={() => {}} onSpeed={() => {}} onLens={() => {}} onRegulator={() => {}} />,
     );
     expect(container.querySelector(".first")).toHaveAttribute("title", "first alarm at tender 14");
     expect(container.querySelectorAll(".tick")).toHaveLength(16); // tenders 10..25

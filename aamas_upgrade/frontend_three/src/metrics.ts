@@ -93,6 +93,11 @@ export const verdictSays: Record<TenderVerdict, string> = {
   none: "no collusion",
 };
 
+/** Every regulator a viewer can pick: ours, then the published ones, then the stand-in for our four. */
+export function regulatorList(detectors: { name: string; ours: boolean }[]): string[] {
+  return [...detectors.filter((d) => d.ours).map((d) => d.name), ...detectors.filter((d) => !d.ours).map((d) => d.name), ANY_OURS];
+}
+
 export function regulatorLabel(detector: string): string {
   return detector === ANY_OURS ? "any of our four" : detector.replace("pub:", "");
 }
