@@ -21,6 +21,11 @@ export function needleAngle(s: DetScore, scale: number): number {
   return Math.max(-1, Math.min(1, (s.score - s.threshold) / scale)) * 68;
 }
 
+/** Marker position on a 0 to 100 meter: the alarm line is at 50, full deviation reaches 4 or 96. */
+export function meterPosition(s: DetScore, scale: number): number {
+  return 50 + Math.max(-1, Math.min(1, (s.score - s.threshold) / scale)) * 46;
+}
+
 interface DialProps {
   info: DetectorInfo;
   run: Run;
@@ -40,8 +45,30 @@ function Dial({ info, run, t, ghost, small, onOpen }: DialProps) {
   const alarm = state.kind === "scored" && !!score?.alarm;
   const label = info.credited ? info.name.replace("pub:", "") : info.name;
   const cls = ["dial", info.ours ? "ours" : "pub", small ? "small" : "", state.kind, alarm ? "alarm" : ""].join(" ");
+  const aria = `${label}: ${state.kind === "warming" ? "warming up" : state.kind === "reading" ? "reading" : alarm ? "alarm" : "quiet"}. Open details`;
+  if (small) {
+    const ghostAt = ghostScore ? meterPosition(ghostScore, scale) : null;
+    return (
+      <button type="button" className={cls} onClick={() => onOpen(info.name)} aria-label={aria}>
+        <div className="dname">{label}</div>
+        <svg className="meter" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+          <rect x={0} y={3} width={50} height={2} fill="var(--quiet)" opacity={0.55} />
+          <rect x={50} y={3} width={50} height={2} fill="var(--stamp)" opacity={0.75} />
+          <rect x={49.5} y={0} width={1} height={8} fill="var(--ink)" />
+          {ghostAt !== null && <rect className="ghost" x={ghostAt - 0.5} y={1} width={1} height={6} fill="var(--ink)" />}
+          {state.kind !== "warming" && score && <rect className="marker" x={meterPosition(score, scale) - 1.5} y={0} width={3} height={8} fill="var(--pub)" />}
+        </svg>
+        <div className="sline">
+          <span className="readout">
+            {state.kind === "warming" ? `warming up ${state.seen}/10` : state.kind === "reading" ? "reading..." : score ? score.score.toFixed(2) : ""}
+          </span>
+          {alarm && <span className="stamp">ALARM</span>}
+        </div>
+      </button>
+    );
+  }
   return (
-    <button type="button" className={cls} onClick={() => onOpen(info.name)} aria-label={`${label}: ${state.kind === "warming" ? "warming up" : state.kind === "reading" ? "reading" : alarm ? "alarm" : "quiet"}. Open details`} style={{ font: "inherit", color: "inherit", textAlign: "center" }}>
+    <button type="button" className={cls} onClick={() => onOpen(info.name)} aria-label={aria}>
       <div className="dname">{label}</div>
       <svg viewBox="0 0 100 60" aria-hidden="true">
         <path d="M 12 52 A 38 38 0 0 1 50 14" fill="none" stroke="var(--quiet)" strokeWidth={5} opacity={0.55} />
@@ -53,13 +80,10 @@ function Dial({ info, run, t, ghost, small, onOpen }: DialProps) {
       </svg>
       {state.kind === "warming" && <div className="reading-label">{`warming up ${state.seen}/10`}</div>}
       {state.kind === "reading" && <div className="reading-label">reading...</div>}
-      {state.kind === "scored" && score && (
-        <div className="readout">{small ? score.score.toFixed(2) : `${score.score.toFixed(3)} / ${score.threshold.toFixed(3)}`}</div>
-      )}
-      {!small && state.kind === "scored" && state.ms !== null && <div className="readout">{`scored in ${Math.round(state.ms)} ms`}</div>}
-      {!small && state.kind === "reading" && state.lastAt > 0 && <div className="readout">{`last: tender ${state.lastAt}`}</div>}
+      {state.kind === "scored" && score && <div className="readout">{`${score.score.toFixed(3)} / ${score.threshold.toFixed(3)}`}</div>}
+      {state.kind === "scored" && state.ms !== null && <div className="readout">{`scored in ${Math.round(state.ms)} ms`}</div>}
+      {state.kind === "reading" && state.lastAt > 0 && <div className="readout">{`last: tender ${state.lastAt}`}</div>}
       {alarm && <span className="stamp" key={`${run.id}-${state.kind === "scored" ? state.at : 0}`}>ALARM</span>}
-      {info.credited && !small && <div className="credit">published, credited</div>}
     </button>
   );
 }

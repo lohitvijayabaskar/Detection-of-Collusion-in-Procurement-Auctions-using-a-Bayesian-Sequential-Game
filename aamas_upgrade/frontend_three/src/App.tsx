@@ -14,7 +14,7 @@ import RealTenders from "./RealTenders";
 import Tabs from "./Tabs";
 import Bench from "./Bench";
 import { buildBeats } from "./choreography";
-import { Timeline, Tape, Transport } from "./Dock";
+import { AlarmStrip, Tape, Transport } from "./Dock";
 import { AboutBody, DetectorDetail, Drawer, SetupSheet } from "./Drawers";
 import Evidence from "./Evidence";
 import { friendlyError, withDefaults } from "./logic";
@@ -276,6 +276,8 @@ export default function App() {
   const openDetector = (name: string) => dispatch({ type: "drawer", drawer: { kind: "detector", name } });
 
   return (
+    <>
+    <p className="too-small">The Auction Desk needs a window at least 1280 by 720 pixels. Enlarge the window or zoom out.</p>
     <div className={`desk ${booth ? "booth" : ""}`}>
       <header className="masthead">
         <h1>
@@ -347,7 +349,7 @@ export default function App() {
         <Transport run={run} playhead={state.playhead} playing={state.playing} speed={state.speed} lens={state.lens} onPlay={play} onPause={() => dispatch({ type: "pause" })} onStep={step} onScrub={stepTo} onSpeed={(s) => dispatch({ type: "setSpeed", value: s })} onLens={() => dispatch({ type: "toggleLens" })} />
         {run && <Evidence run={run} index={evidenceIndex} progress={evidenceProgress} />}
         <Tape run={run} upTo={tapeTo} />
-        {run && meta && <Timeline run={run} detectors={meta.detectors} playhead={shownT} onJump={stepTo} />}
+        {run && meta && <AlarmStrip run={run} detectors={meta.detectors} playhead={shownT} onJump={stepTo} />}
       </footer>
 
       {seen.current.has("cartel") && (
@@ -506,5 +508,6 @@ export default function App() {
         </Drawer>
       )}
     </div>
+    </>
   );
 }

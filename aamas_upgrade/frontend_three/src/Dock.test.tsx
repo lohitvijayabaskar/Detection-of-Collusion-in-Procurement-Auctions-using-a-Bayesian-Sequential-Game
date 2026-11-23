@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { Tape, Timeline, Transport } from "./Dock";
+import { AlarmStrip, Tape, Transport } from "./Dock";
 import { META, makeRun, makeScores } from "./test/fixtures";
 
 function transport(over: Partial<Parameters<typeof Transport>[0]> = {}) {
@@ -59,15 +59,15 @@ describe("Transport", () => {
 });
 
 describe("Tape", () => {
-  it("keeps the last four lines and waits when there is no market", () => {
+  it("keeps the last three lines and waits when there is no market", () => {
     const { unmount } = render(<Tape run={null} upTo={0} />);
     expect(screen.getByText("waiting for a market...")).toBeInTheDocument();
     unmount();
     render(<Tape run={makeRun({ withScores: false })} upTo={9} />);
     const lines = screen.getByLabelText("Tape").querySelectorAll(".ln");
-    expect(lines).toHaveLength(4);
-    expect(lines[3].textContent).toContain("T09");
-    expect(lines[0].textContent).toContain("T06");
+    expect(lines).toHaveLength(3);
+    expect(lines[2].textContent).toContain("T09");
+    expect(lines[0].textContent).toContain("T07");
   });
   it("is a polite live region for assistive tools", () => {
     render(<Tape run={makeRun()} upTo={3} />);
@@ -75,25 +75,69 @@ describe("Tape", () => {
   });
 });
 
-describe("Timeline", () => {
-  it("shows our four detectors, hatches the warm-up, stamps alarms only up to the playhead, and jumps on click", () => {
-    const run = makeRun({ n: 25, earlyAlarms: ["full_gbm"] });
-    const onJump = vi.fn();
-    render(<Timeline run={run} detectors={META.detectors} playhead={15} onJump={onJump} />);
+describe("AlarmStrip", () => {
+  const run = makeRun({ n: 25, earlyAlarms: ["full_gbm"] });
+  const cell = (container: HTMLElement, name: string, t: number) => container.querySelector(`[data-row="${name}"][data-t="${t}"]`);
+  // The strip is 250 px wide and 48 px tall: 10 px per tender and 12 px per row.
+  const sized = (container: HTMLElement) => {
+    const svg = container.querySelector("svg") as SVGSVGElement;
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 250, height: 48, right: 250, bottom: 48, x: 0, y: 0, toJSON: () => ({}) });
+  };
+
+  it("is one focusable slider with four rows of ours, not 100 buttons, and no published rows", () => {
+    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} onJump={() => {}} />);
     expect(screen.getAllByText(/^(full_gbm|previous|stat_auc|rl_screens)$/)).toHaveLength(4);
     expect(screen.queryByText("benford")).not.toBeInTheDocument();
-    const cell = (t: number) => screen.getAllByRole("button", { name: new RegExp(`^full_gbm after ${t} tenders`) })[0];
-    expect(cell(5)).toHaveClass("hatch");
-    expect(cell(12)).toHaveClass("alarm");
-    expect(cell(20)).not.toHaveClass("alarm"); // not played yet
-    fireEvent.click(cell(12));
-    expect(onJump).toHaveBeenCalledWith(12);
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
+    const strip = screen.getByRole("slider", { name: /Alarm timeline/ });
+    expect(strip).toHaveAttribute("tabindex", "0");
+    expect(strip).toHaveAttribute("aria-valuenow", "15");
+    expect(strip).toHaveAttribute("aria-valuetext", "tender 15 of 25");
+    expect(container.querySelectorAll("[data-t]")).toHaveLength(100);
   });
 
-  it("can show the published methods too", () => {
-    render(<Timeline run={makeRun()} detectors={META.detectors} playhead={25} onJump={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "show published methods" }));
-    const row = screen.getByText("benford").closest(".row") as HTMLElement;
-    expect(within(row).getAllByRole("button")).toHaveLength(25);
+  it("marks the warm-up, alarms and quiet tenders up to the playhead, and leaves later tenders unplayed", () => {
+    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} onJump={() => {}} />);
+    expect(cell(container, "full_gbm", 5)).toHaveClass("hatch");
+    expect(cell(container, "full_gbm", 12)).toHaveClass("alarm");
+    expect(cell(container, "previous", 12)).toHaveClass("quiet");
+    expect(cell(container, "full_gbm", 20)).toHaveClass("unplayed");
+  });
+
+  it("moves the playhead with the arrow keys, Home and End, and stays inside 0 to the last tender", () => {
+    const onJump = vi.fn();
+    const { rerender } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} onJump={onJump} />);
+    const strip = screen.getByRole("slider");
+    fireEvent.keyDown(strip, { key: "ArrowRight" });
+    fireEvent.keyDown(strip, { key: "ArrowLeft" });
+    fireEvent.keyDown(strip, { key: "Home" });
+    fireEvent.keyDown(strip, { key: "End" });
+    expect(onJump.mock.calls).toEqual([[16], [14], [0], [25]]);
+    onJump.mockClear();
+    rerender(<AlarmStrip run={run} detectors={META.detectors} playhead={25} onJump={onJump} />);
+    fireEvent.keyDown(screen.getByRole("slider"), { key: "ArrowRight" });
+    expect(onJump).toHaveBeenCalledWith(25);
+  });
+
+  it("jumps to the tender under the pointer: x = 125 of 250 over 25 tenders is tender 13", () => {
+    const onJump = vi.fn();
+    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} onJump={onJump} />);
+    sized(container);
+    fireEvent.click(container.querySelector("svg") as SVGSVGElement, { clientX: 125, clientY: 20 });
+    expect(onJump).toHaveBeenCalledWith(13);
+  });
+
+  it("says in a tooltip which detector, which tender and what it did, and hides it on leaving", () => {
+    const { container } = render(<AlarmStrip run={run} detectors={META.detectors} playhead={15} onJump={() => {}} />);
+    sized(container);
+    const svg = container.querySelector("svg") as SVGSVGElement;
+    fireEvent.mouseMove(svg, { clientX: 115, clientY: 6 }); // tender 12, first row
+    expect(screen.getByText("full_gbm after 12 tenders: alarm")).toBeInTheDocument();
+    fireEvent.mouseMove(svg, { clientX: 55, clientY: 30 }); // tender 6, third row
+    expect(screen.getByText("stat_auc after 6 tenders: not scored yet (needs 10)")).toBeInTheDocument();
+    fireEvent.mouseMove(svg, { clientX: 205, clientY: 18 }); // tender 21, second row, not played
+    expect(screen.getByText("previous after 21 tenders: not played yet")).toBeInTheDocument();
+    fireEvent.mouseLeave(svg);
+    expect(screen.queryByText(/after 21 tenders/)).not.toBeInTheDocument();
   });
 });

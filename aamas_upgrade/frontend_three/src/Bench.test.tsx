@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import Bench, { dialScale, needleAngle } from "./Bench";
+import Bench, { dialScale, meterPosition, needleAngle } from "./Bench";
 import { META, makeRun, makeScores } from "./test/fixtures";
 
 describe("dialScale and needleAngle", () => {
@@ -19,6 +19,16 @@ describe("dialScale and needleAngle", () => {
     expect(needleAngle({ ...at, score: 0.6 }, 0.2)).toBeCloseTo(34);
     expect(needleAngle({ ...at, score: 0.3 }, 0.2)).toBeCloseTo(-68);
     expect(needleAngle({ ...at, score: 9 }, 0.2)).toBe(68);
+  });
+});
+
+describe("meterPosition", () => {
+  it("sits at the centre on the alarm line, moves 46 units at full deviation, and saturates", () => {
+    const at = { score: 0.5, threshold: 0.5, alarm: false };
+    expect(meterPosition(at, 0.2)).toBe(50);
+    expect(meterPosition({ ...at, score: 0.6 }, 0.2)).toBeCloseTo(73);
+    expect(meterPosition({ ...at, score: 0.3 }, 0.2)).toBeCloseTo(4);
+    expect(meterPosition({ ...at, score: 9 }, 0.2)).toBe(96);
   });
 });
 
@@ -62,6 +72,23 @@ describe("Bench", () => {
     expect(within(d).getByText("ALARM")).toBeInTheDocument();
     expect(within(dial("previous")).queryByText("ALARM")).not.toBeInTheDocument();
     expect(within(dial("previous")).getByText("0.100 / 0.500")).toBeInTheDocument();
+  });
+
+  it("shows each published method as a one-line meter with its alarm in words, not a dial", () => {
+    const { dial } = renderBench(25, makeRun({ finalAlarms: ["pub:benford"] }));
+    const b = dial("pub:benford");
+    expect(b).toHaveClass("small");
+    expect(b.querySelector(".needle")).toBeNull();
+    expect(b.querySelector(".marker")).not.toBeNull();
+    expect(within(b).getByText("ALARM")).toBeInTheDocument();
+    expect(dial("pub:variance_screen").querySelector(".marker")).not.toBeNull();
+    expect(within(dial("pub:variance_screen")).queryByText("ALARM")).not.toBeInTheDocument();
+  });
+
+  it("draws no marker on a meter that is still warming up", () => {
+    const { dial } = renderBench(6);
+    expect(dial("pub:benford").querySelector(".marker")).toBeNull();
+    expect(within(dial("pub:benford")).getByText("warming up 6/10")).toBeInTheDocument();
   });
 
   it("draws a ghost needle from the other run and opens the detector on click", () => {

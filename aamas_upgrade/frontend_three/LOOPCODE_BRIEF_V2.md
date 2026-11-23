@@ -160,7 +160,7 @@ tab, sort and one-class cases.
 
 - [x] M0 Slop audit and baseline (section 9 steps 1 to 3): screenshots of the current screen at 1280x720, 1440x900 and 1920x1080; test counts; the string list; the audit list; the five-line direction.
 - [x] M1 `src/metrics.ts` with the section 4 functions and their tests. No UI yet.
-- [ ] M2 One-screen layout (R1): grid, footer row, SVG strip, ticker, compact published strip. The old behaviour (play, scrub, step, speed, pin a firm, drawers) still works and its tests are updated, not deleted.
+- [x] M2 One-screen layout (R1): grid, footer row, SVG strip, ticker, compact published strip. The old behaviour (play, scrub, step, speed, pin a firm, drawers) still works and its tests are updated, not deleted.
 - [ ] M3 The lens shows the truth (R3).
 - [ ] M4 Regulator selector and the caught, missed, false-alarm tints (R4).
 - [ ] M5 "All about the detectors studied" (R2).

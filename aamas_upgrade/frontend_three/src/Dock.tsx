@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type KeyboardEvent, type MouseEvent } from "react";
 
 import { firstAlarm, tapeLines } from "./logic";
 import { MIN_SCORED_TENDERS } from "./choreography";
@@ -86,7 +86,7 @@ interface TapeProps {
 }
 
 export function Tape({ run, upTo }: TapeProps) {
-  const lines = run ? tapeLines(run, upTo).slice(-4) : [];
+  const lines = run ? tapeLines(run, upTo).slice(-3) : [];
   return (
     <div className="tape" aria-live="polite" aria-label="Tape">
       {!run && <div className="ln">waiting for a market...</div>}
@@ -99,42 +99,89 @@ export function Tape({ run, upTo }: TapeProps) {
   );
 }
 
-interface TimelineProps {
+interface StripProps {
   run: Run;
   detectors: DetectorInfo[];
   playhead: number;
   onJump: (t: number) => void;
 }
 
-export function Timeline({ run, detectors, playhead, onJump }: TimelineProps) {
-  const [all, setAll] = useState(false);
+const ROW_HEIGHT = 12;
+
+function verdict(run: Run, name: string, t: number, playhead: number): "hatch" | "unplayed" | "alarm" | "quiet" {
+  if (t < MIN_SCORED_TENDERS) return "hatch";
+  const score = run.scores[t]?.[name];
+  if (t > playhead || !score) return "unplayed";
+  return score.alarm ? "alarm" : "quiet";
+}
+
+const SAYS = { hatch: "not scored yet (needs 10)", unplayed: "not played yet", alarm: "alarm", quiet: "quiet" };
+
+/** Our detectors' alarms over the whole run as one SVG: a row per detector, a cell per tender. */
+export function AlarmStrip({ run, detectors, playhead, onJump }: StripProps) {
+  const [tip, setTip] = useState<{ t: number; row: number; x: number; y: number } | null>(null);
   const n = run.market.n_tenders;
-  const rows = detectors.filter((d) => d.ours || all);
+  const rows = detectors.filter((d) => d.ours);
+
+  const under = (e: MouseEvent<SVGSVGElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return null;
+    return {
+      t: Math.min(n, Math.max(1, Math.floor(((e.clientX - box.left) / box.width) * n) + 1)),
+      row: Math.min(rows.length - 1, Math.max(0, Math.floor(((e.clientY - box.top) / box.height) * rows.length))),
+    };
+  };
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const to = { ArrowRight: Math.min(n, playhead + 1), ArrowLeft: Math.max(0, playhead - 1), Home: 0, End: n }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    onJump(to);
+  };
+  const name = tip ? rows[tip.row].name : "";
+
   return (
-    <div className="timeline" aria-label="Alarm timeline">
-      {rows.map((d) => (
-        <div key={d.name} className="row" style={{ gridTemplateColumns: `92px repeat(${n}, 1fr)` }}>
-          <span className="tn" title={d.name}>{d.credited ? d.name.replace("pub:", "") : d.name}</span>
-          {Array.from({ length: n }, (_, i) => {
-            const t = i + 1;
-            const sc = run.scores[t]?.[d.name];
-            const shown = t <= playhead;
-            const cls = t < MIN_SCORED_TENDERS ? "hatch" : !shown || !sc ? "" : sc.alarm ? "alarm" : "quiet";
-            return (
-              <button
-                type="button"
-                key={t}
-                className={`c ${cls} ${t === playhead ? "now" : ""}`}
-                aria-label={`${d.name} after ${t} tenders: ${cls === "alarm" ? "alarm" : cls === "quiet" ? "quiet" : "not shown yet"}`}
-                onClick={() => onJump(t)}
-              />
-            );
-          })}
+    <div
+      className="strip"
+      role="slider"
+      tabIndex={0}
+      aria-label="Alarm timeline, one row per detector of ours. Arrow keys move the playhead."
+      aria-valuemin={0}
+      aria-valuemax={n}
+      aria-valuenow={playhead}
+      aria-valuetext={`tender ${playhead} of ${n}`}
+      onKeyDown={onKey}
+    >
+      <div className="names" aria-hidden="true">
+        {rows.map((d) => (
+          <span key={d.name}>{d.name}</span>
+        ))}
+      </div>
+      <svg
+        viewBox={`0 0 ${n} ${rows.length}`}
+        preserveAspectRatio="none"
+        height={rows.length * ROW_HEIGHT}
+        onClick={(e) => {
+          const at = under(e);
+          if (at) onJump(at.t);
+        }}
+        onMouseMove={(e) => {
+          const at = under(e);
+          setTip(at && { ...at, x: e.clientX, y: e.clientY });
+        }}
+        onMouseLeave={() => setTip(null)}
+      >
+        {rows.map((d, r) =>
+          Array.from({ length: n }, (_, i) => (
+            <rect key={`${d.name}-${i}`} className={`cell ${verdict(run, d.name, i + 1, playhead)}`} data-row={d.name} data-t={i + 1} x={i} y={r} width={0.9} height={0.8} />
+          )),
+        )}
+        {playhead >= 1 && <rect className="now" x={playhead - 1} y={0} width={1} height={rows.length} />}
+      </svg>
+      {tip && (
+        <div className="tooltip" style={{ left: tip.x + 12, top: tip.y - 32 }}>
+          {`${name} after ${tip.t} tenders: ${SAYS[verdict(run, name, tip.t, playhead)]}`}
         </div>
-      ))}
-      <button type="button" className="more" onClick={() => setAll(!all)}>
-        {all ? "hide published methods" : "show published methods"}
-      </button>
+      )}
     </div>
   );
 }
