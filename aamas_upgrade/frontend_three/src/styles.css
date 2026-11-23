@@ -340,3 +340,10 @@ button { cursor: pointer; }
 .touring .dial.small { padding: 2px 8px; }
 .restable td.verdict.alarm { color: var(--stamp); font-weight: 700; font-family: var(--mono); }
 .touring .dial:not(.small) .readout + .readout { display: none; }
+
+/* Be the regulator: the page is narrow, so a slider step is a short drag, and the old table is marked while a new one is made */
+.regulate { max-width: 560px; }
+.detpanel { max-width: 880px; }
+.stops { display: flex; justify-content: space-between; padding: 0 8px; margin-top: 2px; font-family: var(--mono); font-size: 11px; color: var(--ink-2); }
+.runline { margin: 4px 0 8px; font-family: var(--mono); font-size: 12px; }
+.stale { opacity: 0.5; }

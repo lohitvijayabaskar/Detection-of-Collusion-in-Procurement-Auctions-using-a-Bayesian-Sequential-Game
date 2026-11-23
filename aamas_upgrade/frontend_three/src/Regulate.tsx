@@ -24,6 +24,7 @@ export default function Regulate() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<RegulateResult | null>(null);
+  const [shown, setShown] = useState<{ far: number; k: number } | null>(null); // the setting the table on the screen was made with
   const [secs, setSecs] = useState(0);
   useEffect(() => {
     if (!busy) {
@@ -35,10 +36,13 @@ export default function Regulate() {
   }, [busy]);
 
   const play = async () => {
+    const far = FAR_LEVELS[farIdx];
+    const agree = k;
     setBusy(true);
     setError("");
     try {
-      setResult(await postRegulate(FAR_LEVELS[farIdx], k));
+      setResult(await postRegulate(far, agree));
+      setShown({ far, k: agree });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -46,20 +50,60 @@ export default function Regulate() {
     }
   };
 
+  // Once a table is on the screen it follows the sliders: the answer for a new setting comes back at once after the first run.
+  // A failed run is shown once; moving a slider again clears it and tries again.
+  const stale = shown !== null && (shown.far !== FAR_LEVELS[farIdx] || shown.k !== k);
+  useEffect(() => {
+    if (stale && !busy && !error) void play();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stale, busy, error]);
+
   const x = (v: number) => X0 + Math.min(v, 1) * (X1 - X0);
   const y = (v: number) => Y1 - v * (Y1 - Y0);
   return (
-    <div>
+    <div className="regulate">
       <p>
         You are the regulator. Each of our four detectors raises an alarm when its score passes a threshold. Choose how many honest markets each detector may falsely alarm on, and how many of the four must agree before you act. Then act on 60 fixed markets: 20 honest, 20 from a default cartel and 20 from the cartel the agent learned. Acting on an honest market is a wasted investigation.
       </p>
       <div className="field">
         <label htmlFor="rg-far">{`Each detector may alarm on ${pct(FAR_LEVELS[farIdx])} of honest markets`}</label>
-        <input id="rg-far" type="range" min={0} max={FAR_LEVELS.length - 1} step={1} value={farIdx} onChange={(e) => setFarIdx(Number(e.target.value))} />
+        <input
+          id="rg-far"
+          type="range"
+          min={0}
+          max={FAR_LEVELS.length - 1}
+          step={1}
+          value={farIdx}
+          onChange={(e) => {
+            setError("");
+            setFarIdx(Number(e.target.value));
+          }}
+        />
+        <div className="stops" aria-hidden="true">
+          {FAR_LEVELS.map((l) => (
+            <span key={l}>{pct(l)}</span>
+          ))}
+        </div>
       </div>
       <div className="field">
         <label htmlFor="rg-k">{`Act when at least ${k} of 4 detectors alarm`}</label>
-        <input id="rg-k" type="range" min={1} max={4} step={1} value={k} onChange={(e) => setK(Number(e.target.value))} />
+        <input
+          id="rg-k"
+          type="range"
+          min={1}
+          max={4}
+          step={1}
+          value={k}
+          onChange={(e) => {
+            setError("");
+            setK(Number(e.target.value));
+          }}
+        />
+        <div className="stops" aria-hidden="true">
+          {[1, 2, 3, 4].map((n) => (
+            <span key={n}>{n}</span>
+          ))}
+        </div>
       </div>
       <button type="button" className="btn primary" disabled={busy} onClick={() => void play()} style={{ width: "100%" }}>
         {busy ? `Acting on 60 markets... ${secs} s` : "Run my regulator"}
@@ -67,9 +111,16 @@ export default function Regulate() {
       {busy && <p className="notice">The first run simulates and scores 60 markets, which takes 30 seconds to a minute. Later runs reuse them and answer at once. You can close this panel and come back: the answer is kept.</p>}
       {error && <p className="error">{error}</p>}
 
-      {result && (
-        <>
+      {result && shown && (
+        <div className={stale ? "stale" : undefined} aria-busy={stale}>
           <h3>What your regulator did</h3>
+          <p className="runline">
+            {stale
+              ? busy
+                ? `Updating for each detector at ${pct(FAR_LEVELS[farIdx])}, act when at least ${k} of 4 alarm...`
+                : `Not updated. Showing: each detector at ${pct(shown.far)}, act when at least ${shown.k} of 4 alarm.`
+              : `Showing: each detector at ${pct(shown.far)}, act when at least ${shown.k} of 4 alarm.`}
+          </p>
           <table className="runs">
             <thead>
               <tr>
@@ -114,7 +165,7 @@ export default function Regulate() {
           <p className="notice">
             Each dot is one of the {result.curve.length} settings you could pick; the red dot is yours. There is no setting in the corner (all cartels caught, no honest market wrongly acted on). Moving toward more cartels caught costs more false alarms. With 20 markets per kind each share moves in steps of 5 points, and the false-alarm levels were set on separate honest markets, so the honest share here can differ from the level you chose.
           </p>
-        </>
+        </div>
       )}
     </div>
   );

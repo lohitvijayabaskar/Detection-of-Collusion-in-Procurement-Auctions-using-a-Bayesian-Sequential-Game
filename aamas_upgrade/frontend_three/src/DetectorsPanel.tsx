@@ -65,7 +65,7 @@ export default function DetectorsPanel({ kind, sim, real }: Props) {
   const rows = FACTS.filter((f) => f.learns === (kind === "learning"));
   const learning = kind === "learning";
   return (
-    <div>
+    <div className="detpanel">
       <p>
         {learning
           ? "These detectors are fitted to data: all four of ours are supervised (they see which simulated markets are collusive), and the credited ones are one supervised model and two unsupervised ones. Because they learn, they can be retrained on what a cartel does; the arms race tests exactly that."
