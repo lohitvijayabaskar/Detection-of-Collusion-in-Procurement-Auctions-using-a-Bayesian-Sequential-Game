@@ -171,6 +171,8 @@ button { cursor: pointer; }
 /* drawers and overlays */
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 94vw); background: var(--paper-3); border-left: 3px double var(--ink); z-index: 30; display: flex; flex-direction: column; animation: slide 0.2s ease-out; }
 @keyframes slide { from { transform: translateX(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+.drawer.wide { width: 100vw; border-left: 0; }
+.drawer.wide .body { padding-bottom: 8px; }
 .drawer header { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 18px 8px; border-bottom: 1px solid var(--ink); }
 .drawer header h2 { margin: 0; font-size: 20px; }
 .drawer .body { padding: 12px 18px 24px; overflow: auto; }
@@ -254,3 +256,23 @@ button { cursor: pointer; }
 
 .drawer .inline label { display: inline-block; margin-right: 12px; }
 .drawer .inline legend { font-size: 12px; font-weight: 700; }
+
+/* all about the detectors studied */
+.alldet { display: grid; grid-template-columns: minmax(0, 1fr) 328px; gap: 24px; align-items: start; }
+.sortrow { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 12px; }
+.sortrow button { background: var(--paper); border: 1px solid var(--ink); padding: 0 8px; height: 24px; font-size: 12px; }
+.sortrow button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.dettable { width: 100%; border-collapse: collapse; font-size: 12px; }
+.dettable th, .dettable td { text-align: left; padding: 0 8px; height: 28px; border-bottom: 1px solid var(--rule-soft); white-space: nowrap; }
+.dettable thead th { border-bottom: 1px solid var(--ink); font-size: 12px; }
+.dettable tbody th { font-family: var(--mono); font-weight: 600; }
+.dettable tr.ours th { border-left: 4px solid var(--ours); }
+.dettable tr.pub th { border-left: 4px solid var(--pub); }
+.dettable .how { white-space: normal; color: var(--ink-2); }
+.dettable .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dettable thead th:nth-child(n + 5) { text-align: right; }
+.alldet .realline { margin: 4px 0 0; font-size: 12px; font-family: var(--mono); }
+.aucchart { width: 100%; height: auto; }
+.aucchart text { font-family: var(--mono); font-size: 10px; fill: var(--ink); }
+.aucchart text.axis { fill: var(--ink-2); font-style: italic; }
+.aucchart line.chance { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 4 3; }

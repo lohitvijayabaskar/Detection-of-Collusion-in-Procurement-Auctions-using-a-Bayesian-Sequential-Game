@@ -5,29 +5,30 @@ export interface DetectorFact {
   label: string;
   ours: boolean;
   learns: boolean;
+  short: string; // one line for a table cell
   how: string;
 }
 
 /** What each detector does, from the code's own descriptions. "Learns" means it is fitted to data (with or without labels);
  *  the fixed screens only pick the direction of one statistic (higher or lower is suspicious) on simulated tuning data. */
 export const FACTS: DetectorFact[] = [
-  { name: "full_gbm", label: "full_gbm", ours: true, learns: true, how: "Gradient-boosted model on four groups of signals: literature screens, dependence between firms, change over time, sequential evidence. Trained on simulated markets." },
-  { name: "previous", label: "previous", ours: true, learns: true, how: "The same model without the dependence columns that are standardised against the within-firm null." },
-  { name: "stat_auc", label: "stat_auc", ours: true, learns: true, how: "L2 logistic regression on standardised signals; the signal subset and the penalty were chosen once on the validation split (validation-tuned)." },
-  { name: "rl_screens", label: "rl_screens", ours: true, learns: true, how: "A bandit (successive halving) picks which signal groups to use, then a gradient-boosted model is fitted on them." },
-  { name: "pub:ml_screens", label: "ml_screens", ours: false, learns: true, how: "Our adaptation of machine learning on screen statistics: gradient boosting on the literature screens only." },
-  { name: "pub:mixture_cluster", label: "mixture_cluster", ours: false, learns: true, how: "Our adaptation of an unsupervised mixture model on the screens (idea of Silveira et al., 2022). Ignores the labels." },
-  { name: "pub:isolation_forest", label: "isolation_forest", ours: false, learns: true, how: "An unsupervised isolation forest on the screens, as an anomaly-detection baseline. Ignores the labels." },
-  { name: "pub:variance_screen", label: "variance_screen", ours: false, learns: false, how: "The market's coefficient of variation of bids is the score. Low variation is suspicious." },
-  { name: "pub:relative_distance", label: "relative_distance", ours: false, learns: false, how: "The market's mean relative-distance screen is the score." },
-  { name: "pub:benford", label: "benford", ours: false, learns: false, how: "The Benford-law chi-square statistic of the bids is the score." },
-  { name: "pub:randomisation_groups", label: "randomisation_groups", ours: false, learns: false, how: "One group-based statistic of our signal table (bl_cd_group) is the score." },
-  { name: "pub:cobidding_network", label: "cobidding_network", ours: false, learns: false, how: "One co-bidding network statistic of our signal table (bl_wk_group) is the score." },
-  { name: "pub:bayesian_sequential", label: "bayesian_sequential", ours: false, learns: false, how: "The largest hidden-state posterior of a sequential model over the tenders (seq_hmm_max) is the score." },
+  { name: "full_gbm", label: "full_gbm", ours: true, learns: true, short: "Boosted trees on four signal groups", how: "Gradient-boosted model on four groups of signals: literature screens, dependence between firms, change over time, sequential evidence. Trained on simulated markets." },
+  { name: "previous", label: "previous", ours: true, learns: true, short: "Same model without within-firm dependence signals", how: "The same model without the dependence columns that are standardised against the within-firm null." },
+  { name: "stat_auc", label: "stat_auc", ours: true, learns: true, short: "Logistic regression on standardised signals", how: "L2 logistic regression on standardised signals; the signal subset and the penalty were chosen once on the validation split (validation-tuned)." },
+  { name: "rl_screens", label: "rl_screens", ours: true, learns: true, short: "A bandit picks signal groups, then boosted trees", how: "A bandit (successive halving) picks which signal groups to use, then a gradient-boosted model is fitted on them." },
+  { name: "pub:ml_screens", label: "ml_screens", ours: false, learns: true, short: "Boosted trees on the literature screens only", how: "Our adaptation of machine learning on screen statistics: gradient boosting on the literature screens only." },
+  { name: "pub:mixture_cluster", label: "mixture_cluster", ours: false, learns: true, short: "Unsupervised mixture model on the screens", how: "Our adaptation of an unsupervised mixture model on the screens (idea of Silveira et al., 2022). Ignores the labels." },
+  { name: "pub:isolation_forest", label: "isolation_forest", ours: false, learns: true, short: "Unsupervised isolation forest on the screens", how: "An unsupervised isolation forest on the screens, as an anomaly-detection baseline. Ignores the labels." },
+  { name: "pub:variance_screen", label: "variance_screen", ours: false, learns: false, short: "Coefficient of variation of bids; low is suspicious", how: "The market's coefficient of variation of bids is the score. Low variation is suspicious." },
+  { name: "pub:relative_distance", label: "relative_distance", ours: false, learns: false, short: "Mean relative-distance screen of the market", how: "The market's mean relative-distance screen is the score." },
+  { name: "pub:benford", label: "benford", ours: false, learns: false, short: "Benford-law chi-square statistic of the bids", how: "The Benford-law chi-square statistic of the bids is the score." },
+  { name: "pub:randomisation_groups", label: "randomisation_groups", ours: false, learns: false, short: "One group-based statistic of our signal table", how: "One group-based statistic of our signal table (bl_cd_group) is the score." },
+  { name: "pub:cobidding_network", label: "cobidding_network", ours: false, learns: false, short: "One co-bidding network statistic of our signal table", how: "One co-bidding network statistic of our signal table (bl_wk_group) is the score." },
+  { name: "pub:bayesian_sequential", label: "bayesian_sequential", ours: false, learns: false, short: "Largest hidden-state posterior of a sequential model", how: "The largest hidden-state posterior of a sequential model over the tenders (seq_hmm_max) is the score." },
 ];
 
 export const COUNTRIES = ["italy", "brazil", "japan"] as const;
-const CV_KEY = "CV screen (credited)";
+export const CV_KEY = "CV screen (credited)";
 
 const auc = (x: number | undefined) => (x === undefined ? "-" : x.toFixed(3));
 

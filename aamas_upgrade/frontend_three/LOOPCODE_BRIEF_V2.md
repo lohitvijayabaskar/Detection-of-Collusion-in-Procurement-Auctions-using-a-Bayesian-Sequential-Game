@@ -163,7 +163,7 @@ tab, sort and one-class cases.
 - [x] M2 One-screen layout (R1): grid, footer row, SVG strip, ticker, compact published strip. The old behaviour (play, scrub, step, speed, pin a firm, drawers) still works and its tests are updated, not deleted.
 - [x] M3 The lens shows the truth (R3).
 - [x] M4 Regulator selector and the caught, missed, false-alarm tints (R4).
-- [ ] M5 "All about the detectors studied" (R2).
+- [x] M5 "All about the detectors studied" (R2).
 - [ ] M6 Run results pop-up, tab 1 (R5) with the open, close and toggle behaviour.
 - [ ] M7 Run results pop-up, tabs 2 and 3: ROC and AUC, session ledger, comparison chart (R5).
 - [ ] M8 Polish and proof: reduced motion, keyboard path through everything, colour-blind check (write the ratios down), booth and tour suppression, README note, a final pass at all three sizes, full test run, `LOOP_LOG.md` summary.

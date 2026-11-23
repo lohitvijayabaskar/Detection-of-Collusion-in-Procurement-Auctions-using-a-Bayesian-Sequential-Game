@@ -26,6 +26,13 @@ describe("FACTS", () => {
     expect(FACTS.filter((f) => !f.learns)).toHaveLength(6);
     expect(FACTS.filter((f) => f.ours).every((f) => f.learns)).toBe(true);
   });
+  it("gives every detector a one-line description that fits a table cell", () => {
+    for (const f of FACTS) {
+      expect(f.short.length).toBeGreaterThan(10);
+      expect(f.short.length).toBeLessThanOrEqual(56);
+      expect(f.short.endsWith(".")).toBe(false);
+    }
+  });
 });
 
 describe("simSentence and realSentence", () => {

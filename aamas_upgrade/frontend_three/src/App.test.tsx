@@ -369,9 +369,23 @@ describe("App: be the regulator", () => {
   it("opens the regulator drawer from the masthead", async () => {
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    openMenu("Detectors", "Learning detectors", "Be the regulator");
-    expect(screen.getByRole("dialog", { name: "Detectors" })).toBeInTheDocument();
+    openMenu("All about the detectors studied", "Learning detectors", "Be the regulator");
+    expect(screen.getByRole("dialog", { name: "All about the detectors studied" })).toBeInTheDocument();
     expect(screen.getByText(/You are the regulator/)).toBeInTheDocument();
+  });
+});
+
+describe("App: all about the detectors studied", () => {
+  it("opens a full-window panel whose AUCs come from the logged scoreboard, and follows it when it changes", async () => {
+    mocked.getScoreboard.mockResolvedValue({ simulated_macro_auc: { full_gbm: 0.9123 }, real: null });
+    render(<App />);
+    await screen.findByRole("button", { name: "Open the first tender" });
+    openMenu("All about the detectors studied");
+    const panel = screen.getByRole("dialog", { name: "All about the detectors studied" });
+    expect(panel).toHaveClass("wide");
+    const row = (await within(panel).findByRole("rowheader", { name: "full_gbm" })).closest("tr") as HTMLElement;
+    await waitFor(() => expect(within(row).getByText("0.912")).toBeInTheDocument());
+    expect(within(panel).getAllByRole("rowheader")).toHaveLength(14);
   });
 });
 
@@ -403,8 +417,10 @@ describe("App: the three menus", () => {
     expect(names()).toEqual(expect.arrayContaining(["Learning members", "Non-learning members", "The cartel learns", "Members who defect"]));
     fireEvent.click(screen.getByRole("tab", { name: "Non-learning members" }));
     expect(names()).toEqual(expect.arrayContaining(["Set up a market", "Beat the agent"]));
-    openMenu("Detectors");
-    expect(names()).toEqual(expect.arrayContaining(["Learning detectors", "Non-learning detectors", "The detectors", "Be the regulator"]));
+    openMenu("All about the detectors studied");
+    expect(names()).toEqual(expect.arrayContaining(["All detectors", "Learning detectors", "Non-learning detectors"]));
+    fireEvent.click(screen.getByRole("tab", { name: "Learning detectors" }));
+    expect(names()).toEqual(expect.arrayContaining(["The detectors", "Be the regulator"]));
   });
 
   it("has the guided tour, real tenders and the arms race in the third menu", async () => {
@@ -417,7 +433,7 @@ describe("App: the three menus", () => {
   it("lists the learning detectors and the fixed screens separately, with the logged simulated AUC", async () => {
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    openMenu("Detectors", "Learning detectors", "The detectors");
+    openMenu("All about the detectors studied", "Learning detectors", "The detectors");
     const learning = screen.getByRole("tabpanel", { name: "The detectors" });
     expect(await within(learning).findByText("rl_screens")).toBeInTheDocument();
     expect(within(learning).queryByText("variance_screen")).not.toBeInTheDocument();
@@ -476,13 +492,13 @@ describe("App: buttons that used to misbehave", () => {
     mocked.postRegulate.mockResolvedValue(makeRegulate());
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    openMenu("Detectors", "Learning detectors", "Be the regulator");
+    openMenu("All about the detectors studied", "Learning detectors", "Be the regulator");
     fireEvent.click(screen.getByRole("button", { name: "Run my regulator" }));
     await screen.findByText("What your regulator did");
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    openMenu("Detectors", "Learning detectors", "Be the regulator");
-    expect(screen.getByRole("dialog", { name: "Detectors" })).toBeInTheDocument();
+    openMenu("All about the detectors studied", "Learning detectors", "Be the regulator");
+    expect(screen.getByRole("dialog", { name: "All about the detectors studied" })).toBeInTheDocument();
     expect(screen.getByText("What your regulator did")).toBeInTheDocument();
     expect(mocked.postRegulate).toHaveBeenCalledTimes(1);
   });
@@ -492,11 +508,11 @@ describe("App: buttons that used to misbehave", () => {
     mocked.postRegulate.mockReturnValue(new Promise((res) => { resolve = res; }));
     render(<App />);
     await screen.findByRole("button", { name: "Open the first tender" });
-    openMenu("Detectors", "Learning detectors", "Be the regulator");
+    openMenu("All about the detectors studied", "Learning detectors", "Be the regulator");
     fireEvent.click(screen.getByRole("button", { name: "Run my regulator" }));
     fireEvent.keyDown(window, { key: "Escape" });
     resolve(makeRegulate());
-    openMenu("Detectors", "Learning detectors", "Be the regulator");
+    openMenu("All about the detectors studied", "Learning detectors", "Be the regulator");
     expect(await screen.findByText("What your regulator did")).toBeInTheDocument();
     expect(mocked.postRegulate).toHaveBeenCalledTimes(1);
   });
@@ -509,7 +525,7 @@ describe("App: buttons that used to misbehave", () => {
     render(<App />);
     const masthead = document.querySelector("header.masthead") as HTMLElement;
     const buttons = within(masthead).getAllByRole("button");
-    expect(buttons.map((b) => b.textContent)).toEqual(["Cartel members", "Detectors", "Tour, real data, arms race"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["Cartel members", "All about the detectors studied", "Tour, real data, arms race"]);
     buttons.forEach((b) => expect(b).toBeEnabled());
     openMenu("Tour, real data, arms race", "Arms race");
     expect(await screen.findByText("The arms race is still loading from the backend...")).toBeInTheDocument();

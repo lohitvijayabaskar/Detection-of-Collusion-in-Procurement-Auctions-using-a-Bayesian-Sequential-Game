@@ -9,6 +9,7 @@ import Explain from "./Explain";
 import LiveDefection from "./LiveDefection";
 import LiveRace from "./LiveRace";
 import Regulate from "./Regulate";
+import AllDetectors from "./AllDetectors";
 import DetectorsPanel from "./DetectorsPanel";
 import RealTenders from "./RealTenders";
 import Tabs from "./Tabs";
@@ -290,7 +291,7 @@ export default function App() {
         <span className="runtag" aria-live="off">{run ? `run #${run.id} - ${run.params.mechanism.replace("_", " ")} - seed ${run.params.seed}` : "no run yet"}</span>
         <span className="grow" />
         <button type="button" className="tab-btn" onClick={() => openMenu("cartel")}>Cartel members</button>
-        <button type="button" className="tab-btn" onClick={() => openMenu("detectors")}>Detectors</button>
+        <button type="button" className="tab-btn" onClick={() => openMenu("detectors")}>All about the detectors studied</button>
         <button type="button" className="tab-btn" onClick={() => openMenu("evidence")}>Tour, real data, arms race</button>
       </header>
       <div className="notices">
@@ -437,10 +438,11 @@ export default function App() {
         </Drawer>
       )}
       {seen.current.has("detectors") && (
-        <Drawer title="Detectors" hidden={openKind !== "detectors"} onClose={closeMenu}>
+        <Drawer title="All about the detectors studied" hidden={openKind !== "detectors"} onClose={closeMenu} wide>
           <Tabs
-            {...tab("det_group", "learning")}
+            {...tab("det_group", "all")}
             tabs={[
+              { id: "all", label: "All detectors", node: <AllDetectors sim={scoreboard?.simulated_macro_auc ?? null} real={valueOf(realL)?.scores} /> },
               {
                 id: "learning",
                 label: "Learning detectors",

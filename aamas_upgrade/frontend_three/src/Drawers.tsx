@@ -9,11 +9,12 @@ interface FrameProps {
   onClose: () => void;
   children: ReactNode;
   hidden?: boolean;
+  wide?: boolean; // fills the window instead of a side sheet
 }
 
-export function Drawer({ title, onClose, children, hidden }: FrameProps) {
+export function Drawer({ title, onClose, children, hidden, wide }: FrameProps) {
   return (
-    <aside className="drawer" role="dialog" aria-label={title} hidden={hidden}>
+    <aside className={wide ? "drawer wide" : "drawer"} role="dialog" aria-label={title} hidden={hidden}>
       <header>
         <h2>{title}</h2>
         <button type="button" className="close" onClick={onClose}>
