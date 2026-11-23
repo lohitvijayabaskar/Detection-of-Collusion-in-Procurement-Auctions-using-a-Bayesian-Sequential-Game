@@ -102,7 +102,7 @@ const History = memo(function History({ run, playhead, lens, verdicts, pinnedFir
           cx={x}
           cy={y}
           r={wins === j ? 4.2 : 3.2}
-          fill={isMember ? "var(--ours)" : "var(--graphite)"}
+          fill={isMember ? "var(--stamp)" : "var(--graphite)"}
           fillOpacity={pinnedFirm !== null && pinnedFirm !== j ? 0.25 : isMember ? 0.95 : 0.6}
           stroke={wins === j ? "var(--ink)" : "none"}
           strokeWidth={1.4}
@@ -201,8 +201,8 @@ export default function Stage({ run, playhead, elapsed, beats, lens, verdicts, p
           return (
             <g key={j} opacity={dark ? 0.35 : 1} style={{ transition: "opacity 0.25s" }}>
               {pinnedFirm === j && <rect x={4} y={y - 9} width={LANE_X - 2} height={18} fill="var(--ink)" fillOpacity={0.1} />}
-              <line x1={58} x2={LANE_X} y1={y} y2={y} stroke={member ? "var(--ours)" : "var(--rule)"} strokeWidth={member ? 2 : 1} strokeDasharray={member ? "" : "2 3"} />
-              <text className="lane-label" x={8} y={y + 4} style={{ fill: member ? "var(--ours)" : undefined, fontWeight: pinnedFirm === j ? 700 : 400 }} onClick={() => onPinFirm(j)}>
+              <line x1={58} x2={LANE_X} y1={y} y2={y} stroke={member ? "var(--stamp)" : "var(--rule)"} strokeWidth={member ? 2 : 1} strokeDasharray={member ? "" : "2 3"} />
+              <text className="lane-label" x={8} y={y + 4} style={{ fill: member ? "var(--stamp)" : undefined, fontWeight: pinnedFirm === j ? 700 : 400 }} onClick={() => onPinFirm(j)}>
                 {m.labels?.[j] ?? `F${j + 1}`}
               </text>
               {wins[j] > 0 && <text x={36} y={y + 4}>{`w${wins[j]}`}</text>}
@@ -254,7 +254,7 @@ export default function Stage({ run, playhead, elapsed, beats, lens, verdicts, p
                     </g>
                   ) : (
                     <g transform={`scale(1,${st.phase === "opening" ? Math.min((flip - 0.5) * 2, 1) : 1})`}>
-                      <circle r={4.6} fill={isMember ? "var(--ours)" : "var(--graphite)"} stroke="var(--paper-3)" strokeWidth={1} />
+                      <circle r={4.6} fill={isMember ? "var(--stamp)" : "var(--graphite)"} stroke="var(--paper-3)" strokeWidth={1} />
                     </g>
                   )}
                   {st.phase !== "flying" && settle < 0.5 && (

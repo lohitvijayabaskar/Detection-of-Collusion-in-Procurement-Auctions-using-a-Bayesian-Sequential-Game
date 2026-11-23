@@ -432,6 +432,16 @@ describe("App: the run results pop-up", () => {
     expect(results()).toBeInTheDocument();
   });
 
+  it("marks the desk as touring while a story plays, and not otherwise, so the detector rail can make room for the caption", async () => {
+    const { container } = render(<App />);
+    expect(container.querySelector(".desk")).not.toHaveClass("touring");
+    fireEvent.click(await screen.findByRole("button", { name: "Take the guided tour" }));
+    await screen.findByText("First story");
+    expect(container.querySelector(".desk")).toHaveClass("touring");
+    fireEvent.click(screen.getByRole("button", { name: "End tour" }));
+    expect(container.querySelector(".desk")).not.toHaveClass("touring");
+  });
+
   it("does not open while a tour story plays", async () => {
     render(<App />);
     fireEvent.click(await screen.findByRole("button", { name: "Take the guided tour" }));

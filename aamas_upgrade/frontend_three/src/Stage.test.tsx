@@ -81,11 +81,11 @@ describe("Stage", () => {
 
   it("tints the cartel's lanes and shades their tenders only when the lens is on", () => {
     const off = renderStage({ animating: false, playhead: 6, lens: false });
-    expect(off.svg.querySelectorAll("line[stroke='var(--ours)']")).toHaveLength(0);
+    expect(off.svg.querySelectorAll("svg > g > line[stroke='var(--stamp)']")).toHaveLength(0);
     off.view.unmount();
     const on = renderStage({ animating: false, playhead: 6, lens: true });
-    expect(on.svg.querySelectorAll("line[stroke='var(--ours)']").length).toBeGreaterThan(0);
-    expect(on.svg.querySelectorAll("circle[fill='var(--ours)']").length).toBeGreaterThan(0);
+    expect(on.svg.querySelectorAll("svg > g > line[stroke='var(--stamp)']").length).toBeGreaterThan(0);
+    expect(on.svg.querySelectorAll("circle[fill='var(--stamp)']").length).toBeGreaterThan(0);
   });
 
   const bandsOf = (svg: SVGSVGElement) => [...svg.querySelectorAll("rect.truth-band")].map((b) => `${b.getAttribute("class")!.split(" ")[1]} ${b.getAttribute("fill")}`);

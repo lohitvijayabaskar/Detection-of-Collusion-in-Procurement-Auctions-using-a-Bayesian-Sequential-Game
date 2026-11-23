@@ -307,262 +307,262 @@ export default function App() {
 
   return (
     <>
-    <p className="too-small">The Auction Desk needs a window at least 1280 by 720 pixels. Enlarge the window or zoom out.</p>
-    <div className={`desk ${booth ? "booth" : ""}`}>
-      <header className="masthead">
-        <h1>
-          The Auction Desk
-          <small>sealed bids in, detectors out: a bid-rigging testbed</small>
-        </h1>
-        <span className="runtag" aria-live="off">{run ? `run #${run.id} - ${run.params.mechanism.replace("_", " ")} - seed ${run.params.seed}` : "no run yet"}</span>
-        <span className="grow" />
-        <button type="button" className="tab-btn" onClick={() => openMenu("cartel")}>Cartel members</button>
-        <button type="button" className="tab-btn" onClick={() => openMenu("detectors")}>All about the detectors studied</button>
-        <button type="button" className="tab-btn" onClick={() => openMenu("evidence")}>Tour, real data, arms race</button>
-      </header>
-      <div className="notices">
-        {metaL.status === "failed" && (
-          <div className="error" role="alert">
-            {friendlyError(`Cannot reach the backend: ${metaL.error}`)}
-            <button type="button" onClick={retryAll}>Retry</button>
-          </div>
-        )}
-        {error && (
-          <div className="error" role="alert">
-            {error}
-            <button type="button" onClick={() => setError("")}>Dismiss</button>
-          </div>
-        )}
-      {story && (
-        <section className="tourbar" aria-label="Guided tour">
-          <div>
-            <div className="step">{`tour ${state.tourIndex! + 1} of ${tour!.stories.length}`}</div>
-            <h3>{story.title}</h3>
-          </div>
-          <div>
-            <p>{story.caption}</p>
-            <div className="rec">
-              {storyDone ? `recorded outcome: ${story.recorded.outcome}; alarmed at the end: ${story.recorded.alarmed_ours.length ? story.recorded.alarmed_ours.join(", ") : "none of our four"}` : "playing at 2x..."}
-            </div>
-          </div>
-          <div className="row2">
-            <button type="button" className="btn" onClick={() => runStory(state.tourIndex! - 1)}>Back</button>
-            <button type="button" className="btn primary" onClick={() => runStory(state.tourIndex! + 1)}>Next story</button>
-            <button type="button" className="btn" onClick={() => { loopTour.current = false; dispatch({ type: "tour", index: null }); }}>End tour</button>
-          </div>
-        </section>
-      )}
-
-      </div>
-      <main className="floor">
-        <div className="stage-wrap">
-          {run ? (
-            <>
-              <Stage run={run} playhead={state.playhead} elapsed={elapsed} beats={animating ? effectiveBeats : null} lens={state.lens} verdicts={verdicts} pinnedFirm={state.pinnedFirm} reduced={reduced} onPinFirm={(f) => dispatch({ type: "pinFirm", firm: f })} />
-              {state.lens && <LensBar run={run} regulator={state.regulator} playhead={state.playhead} />}
-            </>
-          ) : (
-            <div className="empty">
-              <h2>No tender is open.</h2>
-              <p>Firms place sealed bids against a public estimate. Open one market and watch each bid arrive, get opened and ranked, and then watch every detector take the tender in and answer.</p>
-              <button type="button" className="btn primary" disabled={!meta || busy} onClick={() => void startRun(params)}>
-                {busy ? "Opening the tender..." : "Open the first tender"}
-              </button>{" "}
-              <button type="button" className="btn" disabled={!meta} onClick={() => openMenu("cartel", { cartel_group: "non", cartel_non: "setup" })}>Choose the market</button>{" "}
-              <button type="button" className="btn" disabled={!tour} onClick={() => runStory(0)}>Take the guided tour</button>
-              {!meta && <p className="notice">{metaL.status === "failed" ? "Waiting for the backend: see the message above and press Retry." : "Connecting to the backend..."}</p>}
+      <p className="too-small">The Auction Desk needs a window at least 1280 by 720 pixels. Enlarge the window or zoom out.</p>
+      <div className={`desk ${booth ? "booth" : ""} ${story ? "touring" : ""}`}>
+        <header className="masthead">
+          <h1>
+            The Auction Desk
+            <small>sealed bids in, detectors out: a bid-rigging testbed</small>
+          </h1>
+          <span className="runtag" aria-live="off">{run ? `run #${run.id} - ${run.params.mechanism.replace("_", " ")} - seed ${run.params.seed}` : "no run yet"}</span>
+          <span className="grow" />
+          <button type="button" className="tab-btn" onClick={() => openMenu("cartel")}>Cartel members</button>
+          <button type="button" className="tab-btn" onClick={() => openMenu("detectors")}>All about the detectors studied</button>
+          <button type="button" className="tab-btn" onClick={() => openMenu("evidence")}>Tour, real data, arms race</button>
+        </header>
+        <div className="notices">
+          {metaL.status === "failed" && (
+            <div className="error" role="alert">
+              {friendlyError(`Cannot reach the backend: ${metaL.error}`)}
+              <button type="button" onClick={retryAll}>Retry</button>
             </div>
           )}
+          {error && (
+            <div className="error" role="alert">
+              {error}
+              <button type="button" onClick={() => setError("")}>Dismiss</button>
+            </div>
+          )}
+        {story && (
+          <section className="tourbar" aria-label="Guided tour">
+            <div>
+              <div className="step">{`tour ${state.tourIndex! + 1} of ${tour!.stories.length}`}</div>
+              <h3>{story.title}</h3>
+            </div>
+            <div>
+              <p>{story.caption}</p>
+              <div className="rec">
+                {storyDone ? `recorded outcome: ${story.recorded.outcome}; alarmed at the end: ${story.recorded.alarmed_ours.length ? story.recorded.alarmed_ours.join(", ") : "none of our four"}` : "playing at 2x..."}
+              </div>
+            </div>
+            <div className="row2">
+              <button type="button" className="btn" onClick={() => runStory(state.tourIndex! - 1)}>Back</button>
+              <button type="button" className="btn primary" onClick={() => runStory(state.tourIndex! + 1)}>Next story</button>
+              <button type="button" className="btn" onClick={() => { loopTour.current = false; dispatch({ type: "tour", index: null }); }}>End tour</button>
+            </div>
+          </section>
+        )}
+
         </div>
-        {run && meta && <Bench run={run} detectors={meta.detectors} t={shownT} ghost={ghost} onOpen={openDetector} />}
-        {!run && <aside className="bench" aria-label="Detector bench"><h2>Detector bench</h2><p className="notice">Instruments appear when a market is open.</p></aside>}
-      </main>
+        <main className="floor">
+          <div className="stage-wrap">
+            {run ? (
+              <>
+                <Stage run={run} playhead={state.playhead} elapsed={elapsed} beats={animating ? effectiveBeats : null} lens={state.lens} verdicts={verdicts} pinnedFirm={state.pinnedFirm} reduced={reduced} onPinFirm={(f) => dispatch({ type: "pinFirm", firm: f })} />
+                {state.lens && <LensBar run={run} regulator={state.regulator} playhead={state.playhead} />}
+              </>
+            ) : (
+              <div className="empty">
+                <h2>No tender is open.</h2>
+                <p>Firms place sealed bids against a public estimate. Open one market and watch each bid arrive, get opened and ranked, and then watch every detector take the tender in and answer.</p>
+                <button type="button" className="btn primary" disabled={!meta || busy} onClick={() => void startRun(params)}>
+                  {busy ? "Opening the tender..." : "Open the first tender"}
+                </button>{" "}
+                <button type="button" className="btn" disabled={!meta} onClick={() => openMenu("cartel", { cartel_group: "non", cartel_non: "setup" })}>Choose the market</button>{" "}
+                <button type="button" className="btn" disabled={!tour} onClick={() => runStory(0)}>Take the guided tour</button>
+                {!meta && <p className="notice">{metaL.status === "failed" ? "Waiting for the backend: see the message above and press Retry." : "Connecting to the backend..."}</p>}
+              </div>
+            )}
+          </div>
+          {run && meta && <Bench run={run} detectors={meta.detectors} t={shownT} ghost={ghost} onOpen={openDetector} />}
+          {!run && <aside className="bench" aria-label="Detector bench"><h2>Detector bench</h2><p className="notice">Instruments appear when a market is open.</p></aside>}
+        </main>
 
-      <footer className="foot">
-        <Transport run={run} playhead={state.playhead} playing={state.playing} speed={state.speed} lens={state.lens} verdicts={verdicts} detectors={meta?.detectors ?? []} regulator={state.regulator} onRegulator={(name) => dispatch({ type: "setRegulator", name })} regulatorRef={regulatorRef} resultsReady={!!run && run.done && !run.error} onResults={() => run && setResultsFor(run.id)} onPlay={play} onPause={() => dispatch({ type: "pause" })} onStep={step} onScrub={stepTo} onSpeed={(s) => dispatch({ type: "setSpeed", value: s })} onLens={() => dispatch({ type: "toggleLens" })} />
-        {run && <Evidence run={run} index={evidenceIndex} progress={evidenceProgress} />}
-        <Tape run={run} upTo={tapeTo} verdicts={verdicts} />
-        {run && meta && <AlarmStrip run={run} detectors={meta.detectors} playhead={shownT} verdicts={verdicts} onJump={stepTo} />}
-      </footer>
+        <footer className="foot">
+          <Transport run={run} playhead={state.playhead} playing={state.playing} speed={state.speed} lens={state.lens} verdicts={verdicts} detectors={meta?.detectors ?? []} regulator={state.regulator} onRegulator={(name) => dispatch({ type: "setRegulator", name })} regulatorRef={regulatorRef} resultsReady={!!run && run.done && !run.error} onResults={() => run && setResultsFor(run.id)} onPlay={play} onPause={() => dispatch({ type: "pause" })} onStep={step} onScrub={stepTo} onSpeed={(s) => dispatch({ type: "setSpeed", value: s })} onLens={() => dispatch({ type: "toggleLens" })} />
+          {run && <Evidence run={run} index={evidenceIndex} progress={evidenceProgress} />}
+          <Tape run={run} upTo={tapeTo} verdicts={verdicts} />
+          {run && meta && <AlarmStrip run={run} detectors={meta.detectors} playhead={shownT} verdicts={verdicts} onJump={stepTo} />}
+        </footer>
 
-      {run && meta && resultsFor === run.id && (
-        <ResultsDialog
-          run={run}
-          detectors={meta.detectors}
-          regulator={state.regulator}
-          autoOpen={autoOpen}
-          sim={scoreboard?.simulated_macro_auc ?? null}
-          real={valueOf(realL)?.scores}
-          ledger={ledger}
-          onRegulator={(name) => dispatch({ type: "setRegulator", name })}
-          onAutoOpen={(on) => {
-            setAutoOpen(on);
-            writeAutoOpen(on);
-          }}
-          onShow={() => {
-            if (!state.lens) dispatch({ type: "toggleLens" });
-            closeResults();
-          }}
-          onClose={closeResults}
-        />
-      )}
-      {seen.current.has("cartel") && (
-        <Drawer title="Cartel members" hidden={openKind !== "cartel"} onClose={closeMenu}>
-          <Tabs
-            {...tab("cartel_group", "learning")}
-            tabs={[
-              {
-                id: "learning",
-                label: "Learning members",
-                node: (
-                  <Tabs
-                    {...tab("cartel_learning", "agent")}
-                    tabs={[
-                      {
-                        id: "agent",
-                        label: "The cartel learns",
-                        node: policy ? (
-                          <AgentScene
-                            policy={policy}
-                            onRun={(p) => {
-                              loopTour.current = false;
-                              dispatch({ type: "tour", index: null });
-                              closeMenu();
-                              setParams(p);
-                              void startRun(p);
-                            }}
-                          />
-                        ) : (
-                          <Unavailable what="agent" load={policyL} onRetry={reloadPolicy} />
-                        ),
-                      },
-                      {
-                        id: "defect",
-                        label: "Members who defect",
-                        node: defection ? <Defection result={defection} /> : <Unavailable what="defection" load={defL} onRetry={reloadDef} />,
-                      },
-                      { id: "live", label: "Learn live", node: <LiveDefection /> },
-                    ]}
-                  />
-                ),
-              },
-              {
-                id: "non",
-                label: "Non-learning members",
-                node: (
-                  <Tabs
-                    {...tab("cartel_non", "setup")}
-                    tabs={[
-                      {
-                        id: "setup",
-                        label: "Set up a market",
-                        node: meta ? (
-                          <SetupSheet
-                            meta={meta}
-                            params={params}
-                            busy={busy}
-                            runs={state.runs}
-                            currentId={state.currentId}
-                            pinned={state.pinnedRuns}
-                            onChange={setParams}
-                            onRun={() => {
-                              dispatch({ type: "tour", index: null });
-                              void startRun(params);
-                            }}
-                            onPin={(id) => dispatch({ type: "pinRun", id })}
-                          />
-                        ) : (
-                          <p className="notice">Waiting for the backend: see the message at the top and press Retry.</p>
-                        ),
-                      },
-                      { id: "challenge", label: "Beat the agent", node: <Challenge /> },
-                    ]}
-                  />
-                ),
-              },
-            ]}
+        {run && meta && resultsFor === run.id && (
+          <ResultsDialog
+            run={run}
+            detectors={meta.detectors}
+            regulator={state.regulator}
+            autoOpen={autoOpen}
+            sim={scoreboard?.simulated_macro_auc ?? null}
+            real={valueOf(realL)?.scores}
+            ledger={ledger}
+            onRegulator={(name) => dispatch({ type: "setRegulator", name })}
+            onAutoOpen={(on) => {
+              setAutoOpen(on);
+              writeAutoOpen(on);
+            }}
+            onShow={() => {
+              if (!state.lens) dispatch({ type: "toggleLens" });
+              closeResults();
+            }}
+            onClose={closeResults}
           />
-        </Drawer>
-      )}
-      {seen.current.has("detectors") && (
-        <Drawer title="All about the detectors studied" hidden={openKind !== "detectors"} onClose={closeMenu} wide>
-          <Tabs
-            {...tab("det_group", "all")}
-            tabs={[
-              { id: "all", label: "All detectors", node: <AllDetectors sim={scoreboard?.simulated_macro_auc ?? null} real={valueOf(realL)?.scores} /> },
-              {
-                id: "learning",
-                label: "Learning detectors",
-                node: (
-                  <Tabs
-                    {...tab("det_learning", "table")}
-                    tabs={[
-                      { id: "table", label: "The detectors", node: <DetectorsPanel kind="learning" sim={scoreboard?.simulated_macro_auc ?? null} real={valueOf(realL)?.scores} /> },
-                      { id: "regulate", label: "Be the regulator", node: <Regulate /> },
-                    ]}
-                  />
-                ),
-              },
-              {
-                id: "fixed",
-                label: "Non-learning detectors",
-                node: <DetectorsPanel kind="fixed" sim={scoreboard?.simulated_macro_auc ?? null} real={valueOf(realL)?.scores} />,
-              },
-            ]}
-          />
-        </Drawer>
-      )}
-      {seen.current.has("evidence") && (
-        <Drawer title="Tour, real data, arms race" hidden={openKind !== "evidence"} onClose={closeMenu}>
-          <Tabs
-            {...tab("evidence", "tour")}
-            tabs={[
-              {
-                id: "tour",
-                label: "Tour",
-                node: tour ? (
-                  <div>
-                    <p>Five short stories, played one after another on the desk with a caption each. Each ends by stating the recorded outcome. Press Escape to end the tour.</p>
-                    <button type="button" className="btn primary" onClick={() => runStory(0)}>Start the guided tour</button>
-                  </div>
-                ) : (
-                  <Unavailable what="tour" load={tourL} onRetry={reloadTour} />
-                ),
-              },
-              {
-                id: "real",
-                label: "Real tenders",
-                node: (
-                  <div>
-                    <RealTenders
-                      load={realL}
-                      onRetry={reloadReal}
-                      busy={busy}
-                      onPlay={(country, start) => {
-                        loopTour.current = false;
-                        dispatch({ type: "tour", index: null });
-                        closeMenu();
-                        void startRealRun(country, start);
-                      }}
+        )}
+        {seen.current.has("cartel") && (
+          <Drawer title="Cartel members" hidden={openKind !== "cartel"} onClose={closeMenu}>
+            <Tabs
+              {...tab("cartel_group", "learning")}
+              tabs={[
+                {
+                  id: "learning",
+                  label: "Learning members",
+                  node: (
+                    <Tabs
+                      {...tab("cartel_learning", "agent")}
+                      tabs={[
+                        {
+                          id: "agent",
+                          label: "The cartel learns",
+                          node: policy ? (
+                            <AgentScene
+                              policy={policy}
+                              onRun={(p) => {
+                                loopTour.current = false;
+                                dispatch({ type: "tour", index: null });
+                                closeMenu();
+                                setParams(p);
+                                void startRun(p);
+                              }}
+                            />
+                          ) : (
+                            <Unavailable what="agent" load={policyL} onRetry={reloadPolicy} />
+                          ),
+                        },
+                        {
+                          id: "defect",
+                          label: "Members who defect",
+                          node: defection ? <Defection result={defection} /> : <Unavailable what="defection" load={defL} onRetry={reloadDef} />,
+                        },
+                        { id: "live", label: "Learn live", node: <LiveDefection /> },
+                      ]}
                     />
-                    <AboutBody />
-                  </div>
-                ),
-              },
-              { id: "race", label: "Arms race", node: race ? <ArmsRace result={race} /> : <Unavailable what="armsrace" load={raceL} onRetry={reloadRace} /> },
-              { id: "racelive", label: "Race live", node: <LiveRace /> },
-            ]}
-          />
-        </Drawer>
-      )}
-      {state.drawer?.kind === "detector" && meta && (
-        <Drawer title={state.drawer.name.replace("pub:", "")} onClose={closeMenu}>
-          <DetectorDetail name={state.drawer.name} run={run} scoreboard={scoreboard} credited={state.drawer.name.startsWith("pub:")} />
-          {run && !isReal && !state.drawer.name.startsWith("pub:") && <Explain key={`${run.id}-${state.drawer.name}`} name={state.drawer.name} market={run.market} />}
-          {run && isReal && !state.drawer.name.startsWith("pub:") && <p className="notice">&quot;Why this score?&quot; is not offered for real windows: it needs the whole window, and the desk shows only the busiest firms.</p>}
-        </Drawer>
-      )}
-    </div>
+                  ),
+                },
+                {
+                  id: "non",
+                  label: "Non-learning members",
+                  node: (
+                    <Tabs
+                      {...tab("cartel_non", "setup")}
+                      tabs={[
+                        {
+                          id: "setup",
+                          label: "Set up a market",
+                          node: meta ? (
+                            <SetupSheet
+                              meta={meta}
+                              params={params}
+                              busy={busy}
+                              runs={state.runs}
+                              currentId={state.currentId}
+                              pinned={state.pinnedRuns}
+                              onChange={setParams}
+                              onRun={() => {
+                                dispatch({ type: "tour", index: null });
+                                void startRun(params);
+                              }}
+                              onPin={(id) => dispatch({ type: "pinRun", id })}
+                            />
+                          ) : (
+                            <p className="notice">Waiting for the backend: see the message at the top and press Retry.</p>
+                          ),
+                        },
+                        { id: "challenge", label: "Beat the agent", node: <Challenge /> },
+                      ]}
+                    />
+                  ),
+                },
+              ]}
+            />
+          </Drawer>
+        )}
+        {seen.current.has("detectors") && (
+          <Drawer title="All about the detectors studied" hidden={openKind !== "detectors"} onClose={closeMenu} wide>
+            <Tabs
+              {...tab("det_group", "all")}
+              tabs={[
+                { id: "all", label: "All detectors", node: <AllDetectors sim={scoreboard?.simulated_macro_auc ?? null} real={valueOf(realL)?.scores} /> },
+                {
+                  id: "learning",
+                  label: "Learning detectors",
+                  node: (
+                    <Tabs
+                      {...tab("det_learning", "table")}
+                      tabs={[
+                        { id: "table", label: "The detectors", node: <DetectorsPanel kind="learning" sim={scoreboard?.simulated_macro_auc ?? null} real={valueOf(realL)?.scores} /> },
+                        { id: "regulate", label: "Be the regulator", node: <Regulate /> },
+                      ]}
+                    />
+                  ),
+                },
+                {
+                  id: "fixed",
+                  label: "Non-learning detectors",
+                  node: <DetectorsPanel kind="fixed" sim={scoreboard?.simulated_macro_auc ?? null} real={valueOf(realL)?.scores} />,
+                },
+              ]}
+            />
+          </Drawer>
+        )}
+        {seen.current.has("evidence") && (
+          <Drawer title="Tour, real data, arms race" hidden={openKind !== "evidence"} onClose={closeMenu}>
+            <Tabs
+              {...tab("evidence", "tour")}
+              tabs={[
+                {
+                  id: "tour",
+                  label: "Tour",
+                  node: tour ? (
+                    <div>
+                      <p>Five short stories, played one after another on the desk with a caption each. Each ends by stating the recorded outcome. Press Escape to end the tour.</p>
+                      <button type="button" className="btn primary" onClick={() => runStory(0)}>Start the guided tour</button>
+                    </div>
+                  ) : (
+                    <Unavailable what="tour" load={tourL} onRetry={reloadTour} />
+                  ),
+                },
+                {
+                  id: "real",
+                  label: "Real tenders",
+                  node: (
+                    <div>
+                      <RealTenders
+                        load={realL}
+                        onRetry={reloadReal}
+                        busy={busy}
+                        onPlay={(country, start) => {
+                          loopTour.current = false;
+                          dispatch({ type: "tour", index: null });
+                          closeMenu();
+                          void startRealRun(country, start);
+                        }}
+                      />
+                      <AboutBody />
+                    </div>
+                  ),
+                },
+                { id: "race", label: "Arms race", node: race ? <ArmsRace result={race} /> : <Unavailable what="armsrace" load={raceL} onRetry={reloadRace} /> },
+                { id: "racelive", label: "Race live", node: <LiveRace /> },
+              ]}
+            />
+          </Drawer>
+        )}
+        {state.drawer?.kind === "detector" && meta && (
+          <Drawer title={state.drawer.name.replace("pub:", "")} onClose={closeMenu}>
+            <DetectorDetail name={state.drawer.name} run={run} scoreboard={scoreboard} credited={state.drawer.name.startsWith("pub:")} />
+            {run && !isReal && !state.drawer.name.startsWith("pub:") && <Explain key={`${run.id}-${state.drawer.name}`} name={state.drawer.name} market={run.market} />}
+            {run && isReal && !state.drawer.name.startsWith("pub:") && <p className="notice">&quot;Why this score?&quot; is not offered for real windows: it needs the whole window, and the desk shows only the busiest firms.</p>}
+          </Drawer>
+        )}
+      </div>
     </>
   );
 }
