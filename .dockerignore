@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/dist
+**/__pycache__
+.pytest_cache
+demo/models
+paper
+tests
+deploy
+*.log
