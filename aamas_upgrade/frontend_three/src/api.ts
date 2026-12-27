@@ -26,7 +26,7 @@ export const getScoreboard = () => call<Scoreboard>("/api/scoreboard");
 /** The static build (VITE_STATIC=1, for GitHub Pages) has no backend: the guided demo reads the files that
  *  scripts/tools/export_static_demo.py saved from it. A market is identified by its scheme and seed. */
 export const STATIC = import.meta.env.VITE_STATIC === "1";
-const saved = async <T,>(name: string): Promise<T> => {
+export const saved = async <T,>(name: string): Promise<T> => {
   const res = await fetch(`${import.meta.env.BASE_URL}static_demo/${name}`);
   if (!res.ok) throw new Error(`the saved demo file ${name} is missing`);
   return res.json() as Promise<T>;

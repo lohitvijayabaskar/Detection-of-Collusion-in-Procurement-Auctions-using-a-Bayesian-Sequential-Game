@@ -120,7 +120,7 @@ interface Card {
   checks?: { mark: "yes" | "part"; text: string; value: string }[];
   table?: { head: string[]; rows: { label: string; cells: string[]; ours?: boolean }[] };
 }
-interface View {
+export interface View {
   market: Market | null;
   k: number; // tender in progress (0-based); n once finished
   phase: number; // 0..1 inside the tender
@@ -138,7 +138,7 @@ interface View {
   error: string;
   spot: Spot | null;
 }
-const EMPTY: View = { market: null, k: 0, phase: 0, shownT: 0, lens: false, card: null, tips: [], label: "", sceneNo: 0, scenes: 7, stage: "idle", paused: false, bubble: null, log: [], error: "", spot: null };
+export const EMPTY: View = { market: null, k: 0, phase: 0, shownT: 0, lens: false, card: null, tips: [], label: "", sceneNo: 0, scenes: 7, stage: "idle", paused: false, bubble: null, log: [], error: "", spot: null };
 
 const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const FLY_END = 0.4;
@@ -601,7 +601,7 @@ export default function Demo() {
 }
 
 // ---------- the scene ----------
-function Scene({ view, scoresRef, ready, onStart }: { view: View; scoresRef: React.MutableRefObject<Record<number, Scores>>; ready: boolean; onStart: () => void }) {
+export function Scene({ view, scoresRef, ready, onStart }: { view: View; scoresRef: React.MutableRefObject<Record<number, Scores>>; ready: boolean; onStart: () => void }) {
   const { market, k, phase, shownT, lens } = view;
   const n = market?.n_tenders ?? 0;
   const finished = !!market && k >= n;
@@ -952,9 +952,14 @@ function Scene({ view, scoresRef, ready, onStart }: { view: View; scoresRef: Rea
               {view.stage === "error" ? (
                 <p className="err">{view.error}</p>
               ) : (
-                <button type="button" className="start" disabled={!ready} onClick={onStart}>
-                  {ready ? (view.stage === "ended" ? "Play again" : "Start demo") : "Connecting..."}
-                </button>
+                <>
+                  <button type="button" className="start" disabled={!ready} onClick={onStart}>
+                    {ready ? (view.stage === "ended" ? "Play again" : "Start demo") : "Connecting..."}
+                  </button>
+                  <p className="explorelink">
+                    <a href="?explore=1">Or explore the markets yourself</a>
+                  </p>
+                </>
               )}
             </div>
           </div>

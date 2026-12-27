@@ -1,0 +1,705 @@
+{
+ "best_of": 100,
+ "schemes": [
+  {
+   "mechanism": "honest",
+   "label": "Honest market",
+   "blurb": "No collusion: every firm bids on its own.",
+   "markets": [
+    {
+     "seed": 84,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 1.0,
+      "pub:relative_distance": 1.0,
+      "pub:benford": 1.0,
+      "pub:randomisation_groups": 1.0,
+      "pub:cobidding_network": 1.0,
+      "pub:bayesian_sequential": 0.4762,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 1.0,
+      "pub:isolation_forest": 1.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": null,
+      "single_null_boosting": null,
+      "logistic_dependence": null,
+      "bandit_selected_boosting": null
+     }
+    },
+    {
+     "seed": 61,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 1.0,
+      "pub:relative_distance": 0.7143,
+      "pub:benford": 0.619,
+      "pub:randomisation_groups": 1.0,
+      "pub:cobidding_network": 1.0,
+      "pub:bayesian_sequential": 1.0,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 1.0,
+      "pub:isolation_forest": 0.7619
+     },
+     "first_alarm": {
+      "full_signal_boosting": null,
+      "single_null_boosting": null,
+      "logistic_dependence": null,
+      "bandit_selected_boosting": null
+     }
+    },
+    {
+     "seed": 58,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 0.7619,
+      "pub:relative_distance": 1.0,
+      "pub:benford": 1.0,
+      "pub:randomisation_groups": 1.0,
+      "pub:cobidding_network": 1.0,
+      "pub:bayesian_sequential": 0.7619,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 1.0,
+      "pub:isolation_forest": 1.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": null,
+      "single_null_boosting": null,
+      "logistic_dependence": null,
+      "bandit_selected_boosting": null
+     }
+    }
+   ]
+  },
+  {
+   "mechanism": "cover_bidding",
+   "label": "Cover bidding",
+   "blurb": "One member is the agreed winner; the other members bid just above.",
+   "markets": [
+    {
+     "seed": 26,
+     "ours": 0.7619,
+     "pub": {
+      "pub:variance_screen": 0.2381,
+      "pub:relative_distance": 0.2381,
+      "pub:benford": 0.4286,
+      "pub:randomisation_groups": 0.2381,
+      "pub:cobidding_network": 0.2381,
+      "pub:bayesian_sequential": 0.2381,
+      "pub:ml_screens": 0.7143,
+      "pub:mixture_cluster": 0.2381,
+      "pub:isolation_forest": 0.2381
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 13,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 0.0,
+      "pub:relative_distance": 0.0,
+      "pub:benford": 0.1429,
+      "pub:randomisation_groups": 0.0476,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.9048,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 97,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 1.0,
+      "pub:relative_distance": 0.381,
+      "pub:benford": 0.0,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.0952,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    }
+   ]
+  },
+  {
+   "mechanism": "rotation",
+   "label": "Rotation",
+   "blurb": "Members take turns winning, in a fixed order.",
+   "markets": [
+    {
+     "seed": 27,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 0.0,
+      "pub:relative_distance": 1.0,
+      "pub:benford": 1.0,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.0,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.8095
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 56,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 1.0,
+      "pub:relative_distance": 1.0,
+      "pub:benford": 1.0,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.0,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 1.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 16,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 0.0,
+      "pub:relative_distance": 1.0,
+      "pub:benford": 0.4762,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.1905,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 1.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    }
+   ]
+  },
+  {
+   "mechanism": "price_fixing",
+   "label": "Price fixing",
+   "blurb": "Members bid an agreed multiple of the buyer's estimate.",
+   "markets": [
+    {
+     "seed": 10,
+     "ours": 0.8333,
+     "pub": {
+      "pub:variance_screen": 0.0952,
+      "pub:relative_distance": 0.5238,
+      "pub:benford": 0.2857,
+      "pub:randomisation_groups": 0.0952,
+      "pub:cobidding_network": 0.0952,
+      "pub:bayesian_sequential": 0.1905,
+      "pub:ml_screens": 0.7143,
+      "pub:mixture_cluster": 0.0952,
+      "pub:isolation_forest": 0.0952
+     },
+     "first_alarm": {
+      "full_signal_boosting": 12,
+      "single_null_boosting": 12,
+      "logistic_dependence": 11,
+      "bandit_selected_boosting": 11
+     }
+    },
+    {
+     "seed": 41,
+     "ours": 0.9762,
+     "pub": {
+      "pub:variance_screen": 0.0,
+      "pub:relative_distance": 0.0,
+      "pub:benford": 0.6667,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.0476,
+      "pub:ml_screens": 0.9048,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 15,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 0.0,
+      "pub:relative_distance": 1.0,
+      "pub:benford": 0.8571,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.0,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 1.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    }
+   ]
+  },
+  {
+   "mechanism": "complementary",
+   "label": "Complementary bids",
+   "blurb": "Losing members bid fixed multiples of the estimate.",
+   "markets": [
+    {
+     "seed": 83,
+     "ours": 0.9048,
+     "pub": {
+      "pub:variance_screen": 0.0952,
+      "pub:relative_distance": 0.0952,
+      "pub:benford": 0.3333,
+      "pub:randomisation_groups": 0.0952,
+      "pub:cobidding_network": 0.0952,
+      "pub:bayesian_sequential": 0.0952,
+      "pub:ml_screens": 0.0952,
+      "pub:mixture_cluster": 0.0952,
+      "pub:isolation_forest": 0.0952
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 72,
+     "ours": 0.9405,
+     "pub": {
+      "pub:variance_screen": 0.0,
+      "pub:relative_distance": 0.0,
+      "pub:benford": 0.7619,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.2857,
+      "pub:ml_screens": 0.2381,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 27,
+     "ours": 0.9524,
+     "pub": {
+      "pub:variance_screen": 0.0476,
+      "pub:relative_distance": 0.7619,
+      "pub:benford": 0.1429,
+      "pub:randomisation_groups": 0.0476,
+      "pub:cobidding_network": 0.0476,
+      "pub:bayesian_sequential": 0.0952,
+      "pub:ml_screens": 0.8095,
+      "pub:mixture_cluster": 0.0476,
+      "pub:isolation_forest": 0.0476
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    }
+   ]
+  },
+  {
+   "mechanism": "partial_fringe",
+   "label": "Small cartel in a crowd",
+   "blurb": "Two or three firms cover-bid among honest rivals.",
+   "markets": [
+    {
+     "seed": 75,
+     "ours": 0.75,
+     "pub": {
+      "pub:variance_screen": 0.0476,
+      "pub:relative_distance": 0.0476,
+      "pub:benford": 0.1905,
+      "pub:randomisation_groups": 0.0952,
+      "pub:cobidding_network": 0.0476,
+      "pub:bayesian_sequential": 0.0476,
+      "pub:ml_screens": 0.1429,
+      "pub:mixture_cluster": 0.0476,
+      "pub:isolation_forest": 0.0476
+     },
+     "first_alarm": {
+      "full_signal_boosting": 15,
+      "single_null_boosting": 14,
+      "logistic_dependence": 15,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 44,
+     "ours": 0.619,
+     "pub": {
+      "pub:variance_screen": 0.2381,
+      "pub:relative_distance": 0.2381,
+      "pub:benford": 0.2381,
+      "pub:randomisation_groups": 0.2381,
+      "pub:cobidding_network": 0.2381,
+      "pub:bayesian_sequential": 0.2381,
+      "pub:ml_screens": 0.2381,
+      "pub:mixture_cluster": 0.2381,
+      "pub:isolation_forest": 0.2381
+     },
+     "first_alarm": {
+      "full_signal_boosting": 14,
+      "single_null_boosting": 11,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 11
+     }
+    },
+    {
+     "seed": 16,
+     "ours": 0.5476,
+     "pub": {
+      "pub:variance_screen": 0.2857,
+      "pub:relative_distance": 0.2857,
+      "pub:benford": 0.2857,
+      "pub:randomisation_groups": 0.2857,
+      "pub:cobidding_network": 0.2857,
+      "pub:bayesian_sequential": 0.4762,
+      "pub:ml_screens": 0.3333,
+      "pub:mixture_cluster": 0.2857,
+      "pub:isolation_forest": 0.2857
+     },
+     "first_alarm": {
+      "full_signal_boosting": 17,
+      "single_null_boosting": 17,
+      "logistic_dependence": 20,
+      "bandit_selected_boosting": 19
+     }
+    }
+   ]
+  },
+  {
+   "mechanism": "noisy_defecting",
+   "label": "Cartel with defectors",
+   "blurb": "Cover bidding where members sometimes undercut each other.",
+   "markets": [
+    {
+     "seed": 43,
+     "ours": 0.9524,
+     "pub": {
+      "pub:variance_screen": 0.0476,
+      "pub:relative_distance": 0.0476,
+      "pub:benford": 0.4762,
+      "pub:randomisation_groups": 0.0476,
+      "pub:cobidding_network": 0.0476,
+      "pub:bayesian_sequential": 0.0952,
+      "pub:ml_screens": 0.6667,
+      "pub:mixture_cluster": 0.0476,
+      "pub:isolation_forest": 0.0476
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 94,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 0.0476,
+      "pub:relative_distance": 0.1429,
+      "pub:benford": 0.0,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.0,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 67,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 1.0,
+      "pub:relative_distance": 1.0,
+      "pub:benford": 0.9048,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.0,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    }
+   ]
+  },
+  {
+   "mechanism": "intermittent",
+   "label": "On-off cartel",
+   "blurb": "Cover bidding active only in one stretch of tenders.",
+   "markets": [
+    {
+     "seed": 96,
+     "ours": 0.5952,
+     "pub": {
+      "pub:variance_screen": 0.3333,
+      "pub:relative_distance": 0.3333,
+      "pub:benford": 0.5238,
+      "pub:randomisation_groups": 0.3333,
+      "pub:cobidding_network": 0.3333,
+      "pub:bayesian_sequential": 0.3333,
+      "pub:ml_screens": 0.5238,
+      "pub:mixture_cluster": 0.3333,
+      "pub:isolation_forest": 0.3333
+     },
+     "first_alarm": {
+      "full_signal_boosting": 14,
+      "single_null_boosting": 14,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 14
+     }
+    },
+    {
+     "seed": 54,
+     "ours": 0.7619,
+     "pub": {
+      "pub:variance_screen": 0.5238,
+      "pub:relative_distance": 0.7619,
+      "pub:benford": 0.5714,
+      "pub:randomisation_groups": 0.2381,
+      "pub:cobidding_network": 0.2381,
+      "pub:bayesian_sequential": 0.381,
+      "pub:ml_screens": 0.7619,
+      "pub:mixture_cluster": 0.2381,
+      "pub:isolation_forest": 0.2857
+     },
+     "first_alarm": {
+      "full_signal_boosting": 12,
+      "single_null_boosting": 12,
+      "logistic_dependence": 12,
+      "bandit_selected_boosting": 12
+     }
+    },
+    {
+     "seed": 71,
+     "ours": 0.7143,
+     "pub": {
+      "pub:variance_screen": 0.4286,
+      "pub:relative_distance": 0.4286,
+      "pub:benford": 0.0952,
+      "pub:randomisation_groups": 0.4286,
+      "pub:cobidding_network": 0.4286,
+      "pub:bayesian_sequential": 0.4286,
+      "pub:ml_screens": 0.7143,
+      "pub:mixture_cluster": 0.4286,
+      "pub:isolation_forest": 0.4286
+     },
+     "first_alarm": {
+      "full_signal_boosting": 13,
+      "single_null_boosting": 20,
+      "logistic_dependence": 18,
+      "bandit_selected_boosting": 10
+     }
+    }
+   ]
+  },
+  {
+   "mechanism": "bid_suppression",
+   "label": "Bid suppression",
+   "blurb": "Some members stay out of tenders; the others cover.",
+   "markets": [
+    {
+     "seed": 49,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 1.0,
+      "pub:relative_distance": 1.0,
+      "pub:benford": 0.7619,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.0,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 1.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 48,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 1.0,
+      "pub:relative_distance": 1.0,
+      "pub:benford": 0.9524,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.8571,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 1.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 75,
+     "ours": 1.0,
+     "pub": {
+      "pub:variance_screen": 0.9048,
+      "pub:relative_distance": 1.0,
+      "pub:benford": 0.7619,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.8095,
+      "pub:ml_screens": 1.0,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    }
+   ]
+  },
+  {
+   "mechanism": "uniform_markup",
+   "label": "Common markup (control)",
+   "blurb": "Not an agreement we aim to detect: every firm adds a similar markup.",
+   "markets": [
+    {
+     "seed": 89,
+     "ours": 0.9762,
+     "pub": {
+      "pub:variance_screen": 0.0,
+      "pub:relative_distance": 0.1429,
+      "pub:benford": 0.619,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.0,
+      "pub:ml_screens": 0.7619,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 11,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 98,
+     "ours": 0.5,
+     "pub": {
+      "pub:variance_screen": 0.0,
+      "pub:relative_distance": 0.0,
+      "pub:benford": 0.4286,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.1429,
+      "pub:ml_screens": 0.0476,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.0
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 14,
+      "bandit_selected_boosting": 10
+     }
+    },
+    {
+     "seed": 11,
+     "ours": 0.8452,
+     "pub": {
+      "pub:variance_screen": 0.0,
+      "pub:relative_distance": 0.8571,
+      "pub:benford": 0.2857,
+      "pub:randomisation_groups": 0.0,
+      "pub:cobidding_network": 0.0,
+      "pub:bayesian_sequential": 0.2381,
+      "pub:ml_screens": 0.0952,
+      "pub:mixture_cluster": 0.0,
+      "pub:isolation_forest": 0.0476
+     },
+     "first_alarm": {
+      "full_signal_boosting": 10,
+      "single_null_boosting": 10,
+      "logistic_dependence": 10,
+      "bandit_selected_boosting": 10
+     }
+    }
+   ]
+  }
+ ]
+}
