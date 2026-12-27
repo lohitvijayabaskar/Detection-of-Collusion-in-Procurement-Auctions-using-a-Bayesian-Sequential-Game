@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { getAgent, getTour, simulate, streamScores } from "./api";
+import { getAgent, getTour, simulate, STATIC, streamScores } from "./api";
 import "./demo.css";
 import compare from "./demoCompare.json";
 import { detectorTitle, OURS, withDefaults } from "./logic";
@@ -358,7 +358,7 @@ export default function Demo() {
     ctl.current.paused = false;
     ctl.current.skip = false;
     setView({ ...EMPTY, stage: "loading", log: [], sceneNo: 1 });
-    const quick = new URLSearchParams(window.location.search).get("quick") === "1";
+    const quick = STATIC ? new URLSearchParams(window.location.search).get("quick") !== "0" : new URLSearchParams(window.location.search).get("quick") === "1"; // the hosted page opens the two-minute version; ?quick=0 plays the long one
     const from = Number(new URLSearchParams(window.location.search).get("scene")) || 1; // ?scene=N rehearses from scene N
     const story = (sid: string) => tour.stories.find((s) => s.id === sid)!;
     const ev = (a: { evasion_rate: number }) => a.evasion_rate;

@@ -143,6 +143,8 @@ joining cartel members when the regulator's lens is on, a gallery of dials for o
 bids and the alarm timeline (caught, missed, false alarm, not scored). Space pauses, the right arrow skips ahead, `Esc` stops,
 `F` is full screen, and `&scene=N` starts at scene N. Add `&quick=1` (`http://localhost:8000/?demo=1&quick=1`) for the video version, about two minutes twenty seconds: an honest market and a cover-bidding cartel, each stopping to point at and explain what is on screen and followed by a result slide, then one table for the other simulated runs and a summary.
 
+The same guided demo is also published as a static page (GitHub Pages, branch `gh-pages`), which needs no backend: `scripts/tools/export_static_demo.py` saves the tour markets and their detector scores as files, and `VITE_STATIC=1 npm run build` builds a page that reads them. It opens the two-minute version; add `?quick=0` for the long one.
+
 `http://localhost:8000/` is the interactive desk: run a market, scrub the tenders, switch on the regulator's lens, open every
 detector, play the cartel or the regulator, or compare auction rules. The tour markets are the best of 100 seeds for our
 detectors and each caption says so.

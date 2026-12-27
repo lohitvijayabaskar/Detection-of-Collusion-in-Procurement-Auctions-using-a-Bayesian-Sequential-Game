@@ -23,8 +23,18 @@ async function errorText(res: Response): Promise<string> {
 
 export const getMeta = () => call<Meta>("/api/meta");
 export const getScoreboard = () => call<Scoreboard>("/api/scoreboard");
-export const getTour = () => call<Tour>("/api/tour");
-export const getAgent = () => call<AgentPolicy>("/api/agent");
+/** The static build (VITE_STATIC=1, for GitHub Pages) has no backend: the guided demo reads the files that
+ *  scripts/tools/export_static_demo.py saved from it. A market is identified by its scheme and seed. */
+export const STATIC = import.meta.env.VITE_STATIC === "1";
+const saved = async <T,>(name: string): Promise<T> => {
+  const res = await fetch(`${import.meta.env.BASE_URL}static_demo/${name}`);
+  if (!res.ok) throw new Error(`the saved demo file ${name} is missing`);
+  return res.json() as Promise<T>;
+};
+const keyOf = (mechanism: string, seed: number) => `${mechanism}-${seed}`;
+
+export const getTour = () => (STATIC ? saved<Tour>("tour.json") : call<Tour>("/api/tour"));
+export const getAgent = () => (STATIC ? saved<AgentPolicy>("agent.json") : call<AgentPolicy>("/api/agent"));
 export const getArmsRace = () => call<ArmsRaceResult>("/api/armsrace");
 export const postChallenge = (inflation: number, gap: number) => call<ChallengeResult>("/api/challenge", { inflation, gap });
 export const postExplain = (m: Market) => call<ExplainResult>("/api/explain", { bids: m.bids, estimate: m.estimate, seed: m.seed, checkpoints: false });
@@ -32,7 +42,7 @@ export const postRegulate = (far: number, k: number) => call<RegulateResult>("/a
 export const getDefection = () => call<DefectionResult>("/api/defection");
 export const getRealSummary = () => call<RealSummary>("/api/real/summary");
 export const getRealWindow = (country: string, start: number) => call<RealWindow>(`/api/real/window?country=${encodeURIComponent(country)}&start=${start}`);
-export const simulate = (p: SimParams) => call<Market>("/api/simulate", p);
+export const simulate = (p: SimParams) => (STATIC ? saved<Market>(`market_${keyOf(p.mechanism, p.seed)}.json`) : call<Market>("/api/simulate", p));
 
 /** Split a server-sent-events buffer into complete events and the unfinished rest. */
 export function parseSse<T = StreamEvent>(buffer: string): { events: T[]; rest: string } {
@@ -69,8 +79,14 @@ async function streamEvents<T = StreamEvent>(url: string, body: unknown, onEvent
 }
 
 /** Stream the detectors' scores for a market: one event per tender from the 10th. */
-export const streamScores = (m: Market, onEvent: (e: StreamEvent) => void, signal?: AbortSignal) =>
-  streamEvents("/api/score/stream", { bids: m.bids, estimate: m.estimate, seed: m.seed }, onEvent, signal);
+export const streamScores = async (m: Market, onEvent: (e: StreamEvent) => void, signal?: AbortSignal): Promise<void> => {
+  if (STATIC) {
+    const events = await saved<StreamEvent[]>(`scores_${keyOf(m.mechanism, m.seed)}.json`);
+    events.forEach(onEvent);
+    return;
+  }
+  return streamEvents("/api/score/stream", { bids: m.bids, estimate: m.estimate, seed: m.seed }, onEvent, signal);
+};
 
 /** The same for a real window: all firms of the window, scored by our detectors (a new window takes about a minute). */
 export const streamRealScores = (w: RealWindow, onEvent: (e: StreamEvent) => void, signal?: AbortSignal) =>
