@@ -31,6 +31,7 @@ interface Library {
 const EVAL_AT = 0.8; // the detectors' scores for a tender appear at this point of it (as in the guided demo)
 const SPEEDS = [0.5, 1, 2, 4];
 const TENDER_MS = 1500;
+const SHOWN_PUBLISHED = 4; // the best of the published methods; the weaker ones would only crowd the panel
 
 export default function Explore() {
   const [lib, setLib] = useState<Library | null>(null);
@@ -38,7 +39,7 @@ export default function Explore() {
   const [pick, setPick] = useState<{ mechanism: string; seed: number } | null>(null);
   const [market, setMarket] = useState<Market | null>(null);
   const [pos, setPos] = useState(0); // tenders played so far, fractional while one is in progress
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false); // nothing plays until the visitor presses Start
   const [speed, setSpeed] = useState(1);
   const [lens, setLens] = useState(false);
   const [error, setError] = useState("");
@@ -66,7 +67,7 @@ export default function Explore() {
         scoresRef.current = by;
         setMarket(m);
         setPos(0);
-        setPlaying(true);
+        setPlaying(false);
       })
       .catch((e: Error) => live && setError(e.message));
     return () => {
@@ -150,14 +151,14 @@ export default function Explore() {
   const active = market ? market.truth.active.filter(Boolean).length : 0;
   const entry = scheme?.markets.find((m) => m.seed === pick?.seed);
   const bars = entry
-    ? [{ name: "Our four detectors (average)", v: entry.ours, ours: true }, ...Object.entries(entry.pub).map(([d, v]) => ({ name: d.replace("pub:", "").replace(/_/g, " "), v, ours: false })).sort((a, b) => b.v - a.v)]
+    ? [{ name: "Our four detectors (average)", v: entry.ours, ours: true }, ...Object.entries(entry.pub).map(([d, v]) => ({ name: d.replace("pub:", "").replace(/_/g, " "), v, ours: false })).sort((a, b) => b.v - a.v).slice(0, SHOWN_PUBLISHED)]
     : [];
 
   return (
     <div className="explore">
       <aside className="panel">
         <h1>Explore</h1>
-        <p className="lede">Pick a scheme and a seed, then play the market and watch what our four detectors do.</p>
+        <p className="lede">Pick a scheme and a market, press Start and watch what our four detectors do.</p>
         {error && <p className="err">{error}</p>}
         <div className="schemes" role="group" aria-label="Scheme">
           {schemes.map((s) => (
@@ -213,7 +214,7 @@ export default function Explore() {
         {entry && (
           <div className="readout tally">
             <b>Result on this market</b>
-            <p className="sub">Share of the scored tenders (10 to {n}) on which the alarm matches the truth</p>
+            <p className="sub">Tenders 10 to {n} judged correctly, ours against the best {SHOWN_PUBLISHED} of {Object.keys(entry.pub).length} published methods</p>
             {bars.map((b) => (
               <div key={b.name} className={`rbar ${b.ours ? "ours" : ""}`}>
                 <span>{b.name}</span>
@@ -223,14 +224,22 @@ export default function Explore() {
             ))}
           </div>
         )}
-        <p className="fine">
-          Simulated markets, scored ahead of time. For each scheme these are the markets, out of {lib?.best_of ?? 100} seeds, on which our four detectors do best, as in the guided demo: they show what the detectors can do, not how often. The published methods are our re-implementations. Space plays or pauses; the arrow keys step.
-        </p>
+        <details className="fine">
+          <summary>About these markets</summary>
+          <div className="more">Simulated markets, scored ahead of time. For each scheme these are the markets, out of {lib?.best_of ?? 100} seeds, on which our four detectors do best, as in the guided demo: they show what the detectors can do, not how often. The published methods are our re-implementations. Space plays or pauses; the arrow keys step.</div>
+        </details>
         <p className="links">
           <a href="./">Guided demo (2 minutes)</a> &middot; <a href="?quick=0">Long guided demo</a>
         </p>
       </aside>
       <Scene view={view} scoresRef={scoresRef} ready onStart={() => undefined} />
+      {market && !playing && pos === 0 && (
+        <div className="startover">
+          <button type="button" onClick={toggle}>
+            Start
+          </button>
+        </div>
+      )}
     </div>
   );
 }

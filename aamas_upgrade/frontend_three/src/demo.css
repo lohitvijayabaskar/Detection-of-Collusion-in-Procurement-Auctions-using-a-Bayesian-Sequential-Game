@@ -124,29 +124,45 @@
 .demo .runs tr.ours td { font-weight: 800; background: #e3f3e9; color: #1f6b3d; }
 .demo .runs, .demo .runs th, .demo .runs td { font-family: inherit; }
 
-/* explore page: a control panel on the left, the hall on the right */
-.explore { position: fixed; inset: 0; background: #000; }
-.explore .demo { left: 292px; }
-.explore .demo .frame { width: min(calc(100vw - 292px), calc(100vh * 1000 / 620)); }
-.explore .panel { overflow-x: hidden; position: absolute; left: 0; top: 0; bottom: 0; width: 292px; overflow-y: auto; box-sizing: border-box; padding: 14px 16px; background: #131c2b; color: #e8eef6; font-family: "Segoe UI", system-ui, sans-serif; font-size: 13.5px; line-height: 1.4; }
-.explore .panel h1 { margin: 0 0 4px; font-size: 22px; }
-.explore .panel .lede, .explore .panel .blurb { margin: 0 0 10px; color: #b9c6d8; }
+/* explore page: a control panel on the left, the hall on the right. Sizes are in em and the font follows the window height, so the panel fits on one screen without scrolling. */
+.explore { position: fixed; inset: 0; background: #000; --pw: 300px; }
+.explore .demo { left: var(--pw); }
+.explore .demo .frame { width: min(calc(100vw - var(--pw)), calc(100vh * 1000 / 620)); }
+.explore .panel { position: absolute; left: 0; top: 0; bottom: 0; width: var(--pw); overflow-y: auto; overflow-x: hidden; box-sizing: border-box; padding: 0.8em 1em; background: #131c2b; color: #e8eef6; font-family: "Segoe UI", system-ui, sans-serif; font-size: clamp(9.5px, 1.58vh, 14px); line-height: 1.3; display: flex; flex-direction: column; gap: 0.45em; }
+.explore .panel h1 { margin: 0; font-size: 1.6em; line-height: 1.1; }
+.explore .panel p { margin: 0; }
+.explore .panel .lede { color: #b9c6d8; }
 .explore .panel .blurb { color: #ffe9a0; }
-.explore .panel button { font: inherit; color: inherit; background: #243249; border: 1px solid #3b4a60; border-radius: 6px; padding: 5px 9px; cursor: pointer; }
+.explore .panel button { font: inherit; color: inherit; background: #243249; border: 1px solid #3b4a60; border-radius: 0.45em; padding: 0.25em 0.6em; cursor: pointer; }
 .explore .panel button:hover { background: #2e3f5c; }
 .explore .panel button.on { background: #ffcf33; color: #1a2330; border-color: #ffcf33; font-weight: 700; }
-.explore .schemes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.explore .row { display: flex; align-items: center; gap: 6px; margin: 8px 0; }
-.explore .row span { width: 44px; color: #9fb0c4; }
+.explore .schemes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3em; }
+.explore .schemes button { text-align: left; padding: 0.2em 0.5em; font-size: 0.92em; line-height: 1.2; }
+.explore .row { display: flex; align-items: center; gap: 0.4em; }
+.explore .row span { width: 3.4em; color: #9fb0c4; }
 .explore .row .wide { flex: 1; }
-.explore .slide { display: block; margin: 8px 0; color: #9fb0c4; }
-.explore .slide input { width: 100%; margin-top: 4px; }
-.explore .check { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0; }
-.explore .readout { background: #0d1522; border-radius: 8px; padding: 8px 10px; margin: 10px 0; font-size: 12.5px; }
-.explore .readout p { margin: 3px 0; }
+.explore .slide { display: block; color: #9fb0c4; }
+.explore .slide input { width: 100%; margin: 0.2em 0 0; }
+.explore .check { display: flex; gap: 0.5em; align-items: flex-start; }
+.explore .readout { background: #0d1522; border-radius: 0.6em; padding: 0.5em 0.7em; }
+.explore .readout p { margin: 0.15em 0; }
 .explore .readout .truth { color: #ffb0b0; }
-.explore .fine { color: #8797ac; font-size: 11.5px; }
+.explore .tally .sub { color: #8797ac; font-size: 0.9em; margin: 0.1em 0 0.4em; }
+.explore .rbar { position: relative; width: 100%; box-sizing: border-box; height: 1.5em; margin: 0.2em 0; background: #1b2740; border-radius: 0.3em; overflow: hidden; }
+.explore .rbar i { position: absolute; left: 0; top: 0; bottom: 0; background: #3d5a80; }
+.explore .rbar.ours i { background: #3f9b62; }
+.explore .rbar span, .explore .rbar em { position: absolute; z-index: 1; top: 0; line-height: 1.5em; font-size: 0.92em; font-style: normal; text-shadow: 0 0 3px #000; }
+.explore .rbar span { left: 0.5em; }
+.explore .rbar em { right: 0.5em; font-weight: 700; }
+.explore .rbar.ours span { font-weight: 700; }
+.explore .fine { color: #8797ac; font-size: 0.9em; }
+.explore .fine { position: relative; }
+.explore .fine summary { cursor: pointer; }
+.explore .fine .more { position: absolute; left: 0; right: 0; bottom: 1.9em; z-index: 5; background: #0d1522; border: 1px solid #3b4a60; border-radius: 0.5em; padding: 0.6em 0.7em; color: #cdd8e6; }
+.explore .links { margin-top: auto !important; }
 .explore .links a { color: #8fc4ff; }
+.explore .startover { position: absolute; left: var(--pw); right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; background: rgba(8, 12, 20, 0.45); }
+.explore .startover button { font: 800 clamp(18px, 2.6vw, 30px) "Segoe UI", system-ui, sans-serif; padding: 0.55em 2.2em; border-radius: 3em; border: 0; background: #ffcf33; color: #1a2330; cursor: pointer; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.5); }
 .demo .explorelink { margin: 14px 0 0; font-size: clamp(12px, 1.4vw, 16px); }
 .demo .explorelink a { color: #bcd9f5; }
 .explore .tally .sub { margin: 2px 0 6px; color: #8797ac; font-size: 11.5px; }
